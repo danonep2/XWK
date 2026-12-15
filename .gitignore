@@ -119,3 +119,15 @@ node_modules/.bin/
 /cache0
 /devkit
 recent.toml
+
+# ==============================================================================
+# XWK: local game content and dependencies (never committed)
+# ==============================================================================
+
+/work/
+/deps/
+*.iso
+*.xex
+*.zip
+*.ipk
+*.onnx
