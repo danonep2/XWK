@@ -66,6 +66,10 @@ DECLARE_string(readback_resolve);
 
 DECLARE_bool(readback_memexport);
 
+DEFINE_string(create_profile, "",
+              "If no profile exists, create one with this gamertag and sign "
+              "it in (no dialog).",
+              "Profiles");
 DEFINE_bool(fullscreen, false, "Whether to launch the emulator in fullscreen.",
             "Display");
 
@@ -278,10 +282,16 @@ void EmulatorWindow::ShutdownGraphicsSystemPresenterPainting() {
 }
 
 void EmulatorWindow::OnEmulatorInitialized() {
-  if (!emulator_->kernel_state()
-           ->xam_state()
-           ->profile_manager()
-           ->GetAccountCount()) {
+  auto profile_manager =
+      emulator_->kernel_state()->xam_state()->profile_manager();
+  // XWK: create and sign in a profile without the dialog (cvar
+  // "create_profile"), for unattended runs.
+  if (!profile_manager->GetAccountCount() && !cvars::create_profile.empty()) {
+    if (profile_manager->CreateProfile(cvars::create_profile, true, false)) {
+      XELOGI("Created and signed in profile '{}'", cvars::create_profile);
+    }
+  }
+  if (!profile_manager->GetAccountCount()) {
     new NoProfileDialog(imgui_drawer_.get(), this);
     disable_hotkeys_ = true;
   }

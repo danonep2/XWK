@@ -61,6 +61,7 @@
 #include "xenia/hid/keyboard/keyboard_hid.h"
 #endif  // XE_PLATFORM_LINUX
 #include "xenia/hid/nop/nop_hid.h"
+#include "xenia/hid/script/script_hid.h"
 #if !XE_PLATFORM_ANDROID
 #include "xenia/hid/sdl/sdl_hid.h"
 #endif  // !XE_PLATFORM_ANDROID
@@ -451,6 +452,13 @@ std::unique_ptr<gpu::GraphicsSystem> EmulatorApp::CreateGraphicsSystem() {
 std::vector<std::unique_ptr<hid::InputDriver>> EmulatorApp::CreateInputDrivers(
     ui::Window* window) {
   std::vector<std::unique_ptr<hid::InputDriver>> drivers;
+  // XWK: a scripted virtual controller (cvar "press") takes user 0 first.
+  if (auto script_driver =
+          xe::hid::script::Create(window, EmulatorWindow::kZOrderHidInput)) {
+    if (XSUCCEEDED(script_driver->Setup())) {
+      drivers.emplace_back(std::move(script_driver));
+    }
+  }
   if (cvars::hid.compare("nop") == 0) {
     drivers.emplace_back(
         xe::hid::nop::Create(window, EmulatorWindow::kZOrderHidInput));
