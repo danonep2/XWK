@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -75,6 +76,7 @@ class ScriptInputDriver final : public InputDriver {
 
   X_RESULT GetCapabilities(uint32_t user_index, uint32_t flags,
                            X_INPUT_CAPABILITIES* out_caps) override {
+    Trace("GetCapabilities", user_index);
     if (user_index != 0) return X_ERROR_DEVICE_NOT_CONNECTED;
     std::memset(out_caps, 0, sizeof(*out_caps));
     out_caps->type = 0x01;      // XINPUT_DEVTYPE_GAMEPAD
@@ -86,6 +88,7 @@ class ScriptInputDriver final : public InputDriver {
   }
 
   X_RESULT GetState(uint32_t user_index, X_INPUT_STATE* out_state) override {
+    Trace("GetState", user_index);
     if (user_index != 0) return X_ERROR_DEVICE_NOT_CONNECTED;
     std::lock_guard<std::mutex> lock(mutex_);
     const uint16_t buttons = Held(Now());
@@ -107,6 +110,7 @@ class ScriptInputDriver final : public InputDriver {
   // Keystroke events in time order: event 2k = press k down, 2k+1 = up.
   X_RESULT GetKeystroke(uint32_t user_index, uint32_t flags,
                         X_INPUT_KEYSTROKE* out_keystroke) override {
+    Trace("GetKeystroke", user_index);
     if (user_index != 0 && user_index != 0xFF) {
       return X_ERROR_DEVICE_NOT_CONNECTED;
     }
@@ -130,6 +134,15 @@ class ScriptInputDriver final : public InputDriver {
   InputType GetInputType() const override { return InputType::Controller; }
 
  private:
+  // Logs the first call of each kind and user, then every 2000th.
+  void Trace(const char* what, uint32_t user_index) {
+    std::lock_guard<std::mutex> lock(trace_mutex_);
+    uint32_t& n = trace_counts_[std::string(what) + std::to_string(user_index)];
+    if (n++ % 2000 == 0) {
+      XELOGI("Script pad: {}(user {}) call #{}", what, user_index, n);
+    }
+  }
+
   double Now() const {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                          start_)
@@ -145,6 +158,8 @@ class ScriptInputDriver final : public InputDriver {
   }
 
   std::mutex mutex_;
+  std::mutex trace_mutex_;
+  std::map<std::string, uint32_t> trace_counts_;
   std::vector<Press> presses_;
   std::chrono::steady_clock::time_point start_;
   size_t next_event_ = 0;

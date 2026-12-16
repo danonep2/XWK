@@ -54,15 +54,25 @@ Xenia Canary).
 .\build\bin\Windows\Release\xenia_canary.exe "path\to\game.iso"
 ```
 
-Kinect options are described in [docs/kinect.md](docs/kinect.md).
+Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK options:
+
+| Option | Meaning |
+|---|---|
+| `--create_profile=<gamertag>` | If no profile exists, create one and sign it in (no dialog). |
+| `--press="50:a,58:right"` | Debug: a virtual controller presses buttons at the given seconds (unattended tests). |
 
 ## Tested games
 
-| Game | Status |
-|---|---|
-| Just Dance 2014 | in progress |
-| Just Dance 2018 | in progress |
-| Just Dance 2019 | in progress |
+With the emulated Kinect (`--kinect=idle`) and a controller:
+
+| Game | Title ID | NUI entry points found | Status |
+|---|---|---|---|
+| Just Dance 2014 | 555308C1 | 10/10 | Menus and songs playable; the emulated player joins the song |
+| Just Dance 2018 | 555308D7 | 10/10 | Menus and songs playable; the emulated player joins the song |
+| Just Dance 2019 | 555308D9 | 10/10 | Menus and songs playable; the emulated player joins the song |
+
+In Just Dance 2018 and 2019, press START and a direction first: the menus switch from the
+Kinect cursor to the controller.
 
 ## License
 
