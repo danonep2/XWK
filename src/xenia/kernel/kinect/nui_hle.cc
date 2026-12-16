@@ -232,12 +232,26 @@ void NuiSkeletonTrackingEnable(cpu::ppc::PPCContext* ctx, KernelState*) {
 
 void NuiImageStreamOpen(cpu::ppc::PPCContext* ctx, KernelState*) {
   const uint32_t stream_out = uint32_t(ctx->r[8]);
+  XELOGI(
+      "Kinect: NuiImageStreamOpen(type {}, resolution {}, flags {:08X}, "
+      "frame limit {}, event {:08X}) from {:08X}",
+      uint32_t(ctx->r[3]), uint32_t(ctx->r[4]), uint32_t(ctx->r[5]),
+      uint32_t(ctx->r[6]), uint32_t(ctx->r[7]), uint32_t(ctx->lr));
   if (stream_out) Write32(stream_out, kStreamTag | (uint32_t(ctx->r[3]) & 0xFF));
   ctx->r[3] = kSOk;
 }
 
 void NuiImageStreamGetNextFrame(cpu::ppc::PPCContext* ctx, KernelState*) {
+  const uint32_t stream = uint32_t(ctx->r[3]);
   const uint32_t frame_out = uint32_t(ctx->r[5]);
+  // Log the first request of each stream, and then every 1000th.
+  static std::atomic<uint32_t> calls[256];
+  const uint32_t n = calls[stream & 0xFF]++;
+  if (n == 0 || n % 1000 == 999) {
+    XELOGI("Kinect: NuiImageStreamGetNextFrame(stream {:08X}, timeout {}) "
+           "call {} from {:08X}",
+           stream, uint32_t(ctx->r[4]), n + 1, uint32_t(ctx->lr));
+  }
   if (frame_out) Write32(frame_out, 0);
   ctx->r[3] = kFrameNoData;  // no camera images yet
 }
