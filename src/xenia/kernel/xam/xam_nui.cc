@@ -11,6 +11,7 @@
 #include "xenia/emulator.h"
 #include "xenia/kernel/kernel_flags.h"
 #include "xenia/kernel/kernel_state.h"
+#include "xenia/kernel/kinect/nui_hle.h"
 #include "xenia/kernel/nui.h"
 #include "xenia/kernel/util/shim_utils.h"
 #include "xenia/kernel/xam/xam_private.h"
@@ -59,10 +60,10 @@ dword_result_t XamNuiGetDeviceStatus_entry(
 
   status_ptr.Zero();
 
-  const bool kinect_initialized = kernel_state()->nui()->NuiInitialized();
-
-  status_ptr->status_bits = kinect_initialized;
-  return kinect_initialized ? X_ERROR_SUCCESS : 0xC0050006;
+  // XWK: report the emulated or real Kinect (bit 0 connected, bit 1 ready).
+  const uint32_t status_bits = kinect::DeviceStatusBits();
+  status_ptr->status_bits = status_bits;
+  return status_bits ? X_ERROR_SUCCESS : 0xC0050006;
 }
 DECLARE_XAM_EXPORT1(XamNuiGetDeviceStatus, kNone, kStub);
 
