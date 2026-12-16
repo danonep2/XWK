@@ -13,6 +13,14 @@
 #include <string>
 
 #include "xenia/base/cvar.h"
+#include "xenia/base/logging.h"
+
+#if XWK_KINECT_REAL
+#include <atomic>
+#include <thread>
+
+#include "xenia/kinect_real/tracker.h"
+#endif
 
 DEFINE_string(kinect_motion, "",
               "Debug: movement of the emulated player. 'wave' swings both "
@@ -98,9 +106,77 @@ std::unique_ptr<SkeletonSource> CreateStandingSource() {
   return std::make_unique<StandingSource>();
 }
 
+#if XWK_KINECT_REAL
+namespace {
+
+// A Kinect 360 on USB: the tracker thread estimates one person's pose from
+// the color image and the registered depth (see src/xenia/kinect_real).
+class RealSource : public SkeletonSource {
+ public:
+  explicit RealSource(std::unique_ptr<kinect_real::Tracker> tracker)
+      : tracker_(std::move(tracker)) {}
+
+  ~RealSource() override {
+    // Stop the camera, but never hold the exit for long if USB hangs.
+    kinect_real::Tracker* tracker = tracker_.release();
+    std::atomic<bool> done{false};
+    std::thread stopper([&] {
+      tracker->Stop();
+      done = true;
+    });
+    const auto limit =
+        std::chrono::steady_clock::now() + std::chrono::milliseconds(2000);
+    while (!done && std::chrono::steady_clock::now() < limit) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    if (done) {
+      stopper.join();
+      delete tracker;
+      XELOGI("Kinect: camera stopped");
+    } else {
+      stopper.detach();
+      XELOGW("Kinect: the camera did not stop within 2 s");
+    }
+  }
+
+  std::vector<Skeleton> Latest() override {
+    const kinect_real::Skeleton s = tracker_->Latest();
+    if (!s.tracked) return {};
+    Skeleton out;
+    out.tracking_id = s.personId;
+    for (uint32_t j = 0; j < kJointCount; j++) {
+      out.joints[j] = {s.joints[j].x, s.joints[j].y, s.joints[j].z};
+      out.joint_tracked[j] = s.jointTracked[j];
+    }
+    return {out};
+  }
+  bool is_real() const override { return true; }
+
+ private:
+  std::unique_ptr<kinect_real::Tracker> tracker_;
+};
+
+}  // namespace
+#endif  // XWK_KINECT_REAL
+
 std::unique_ptr<SkeletonSource> CreateRealSource() {
-  // The real sensor (libfreenect + pose model) is not wired yet.
+#if XWK_KINECT_REAL
+  if (!kinect_real::RuntimeAvailable()) return nullptr;
+  const std::wstring model = kinect_real::FindPoseModel();
+  if (model.empty()) {
+    XELOGW("Kinect: pose model rtmpose-m-halpe26-256x192.onnx not found");
+    return nullptr;
+  }
+  auto tracker = std::make_unique<kinect_real::Tracker>();
+  if (!tracker->Start(model)) {
+    XELOGW("Kinect: the Kinect camera could not be started");
+    return nullptr;
+  }
+  return std::make_unique<RealSource>(std::move(tracker));
+#else
+  XELOGW("Kinect: this build has no sensor support (deps/kinect missing)");
   return nullptr;
+#endif
 }
 
 }  // namespace kinect

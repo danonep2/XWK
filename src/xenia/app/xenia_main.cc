@@ -62,6 +62,7 @@
 #endif  // XE_PLATFORM_LINUX
 #include "xenia/hid/nop/nop_hid.h"
 #include "xenia/hid/script/script_hid.h"
+#include "xenia/kernel/kinect/nui_hle.h"
 #if !XE_PLATFORM_ANDROID
 #include "xenia/hid/sdl/sdl_hid.h"
 #endif  // !XE_PLATFORM_ANDROID
@@ -612,6 +613,10 @@ void EmulatorApp::OnDestroy() {
 
   // Write all cvar overrides to the config.
   config::SaveConfig();
+
+  // XWK: the quick exit below skips the kernel destructor; turn the Kinect
+  // camera off first.
+  xe::kernel::kinect::Shutdown();
 
   // TODO(DrChat): Remove this code and do a proper exit.
   XELOGI("Cheap-skate exit!");

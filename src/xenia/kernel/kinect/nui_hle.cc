@@ -352,6 +352,17 @@ bool Replace(cpu::XexModule* xex, uint32_t address, const char* name,
 
 Mode GetMode() { return state().mode; }
 
+void Shutdown() {
+  auto& st = state();
+  st.frame_event = 0;
+  std::unique_ptr<SkeletonSource> source;
+  {
+    std::lock_guard<std::mutex> lock(st.source_mutex);
+    source = std::move(st.source);
+  }
+  source.reset();
+}
+
 uint32_t DeviceStatusBits() {
   return state().mode == Mode::kOff ? 0 : 0x3;
 }

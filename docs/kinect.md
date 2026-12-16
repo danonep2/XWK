@@ -17,6 +17,33 @@ Example:
 .\build\bin\Windows\Release\xenia_canary.exe --kinect=idle "path\to\game.iso"
 ```
 
+## Real Kinect 360 (`--kinect=real`)
+
+The real sensor needs optional local dependencies in `deps/kinect`. When they are missing,
+XWK still builds and `--kinect=real` falls back to the emulated standing player.
+
+```
+deps/kinect/
+  libfreenect/include/libfreenect/*.h, libfreenect/lib/freenect.lib, freenect.dll
+  libusb/libusb-1.0.dll
+  onnxruntime/include/*.h, onnxruntime/lib/onnxruntime.lib, onnxruntime.dll
+  models/rtmpose-m-halpe26-256x192.onnx
+```
+
+- **libfreenect**: build it from source with Visual Studio (static C library off, shared on).
+- **libusb**: the official Windows binaries (`VS2022/MS64/dll`).
+- **ONNX Runtime**: the official CPU release for Windows x64.
+- **Pose model**: RTMPose-m Halpe26 256x192 exported to ONNX (from OpenMMLab).
+
+The Kinect camera must use the Windows **WinUSB** driver (Device Manager, "Kinect for
+Windows Camera" or "Xbox NUI Camera"). Do not install the Kinect for Windows SDK camera
+driver: Memory Integrity (HVCI) blocks it.
+
+On each color frame, the tracker finds the person from the depth image, runs the pose model,
+lifts the 26 key points to 3D with the registered depth and maps them to the 20 Kinect
+joints. Only one player is tracked for now. The camera is turned off when the emulator
+closes.
+
 ## How it works
 
 Kinect games link Microsoft's NUI library into their executable. When a game loads, XWK

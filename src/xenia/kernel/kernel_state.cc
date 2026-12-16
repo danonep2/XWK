@@ -102,6 +102,8 @@ KernelState::KernelState(Memory* memory, cpu::Processor* processor,
 }
 
 KernelState::~KernelState() {
+  // XWK: stop the Kinect skeleton source (turns the real camera off).
+  kinect::Shutdown();
   SetExecutableModule(nullptr);
 
   if (dispatch_thread_running_) {

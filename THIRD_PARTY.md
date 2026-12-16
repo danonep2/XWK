@@ -27,6 +27,13 @@ repository, so anyone can rebuild XWK with a modified version of them.
 
 ## Added by XWK
 
+Optional, for `--kinect=real`. They are **not** in the repository: each user places them in
+`deps/kinect` (see [docs/kinect.md](docs/kinect.md)). XWK links them dynamically
+(delay-loaded DLLs).
+
 | Component | License | Use |
 |---|---|---|
-| (none yet) | | |
+| [libfreenect](https://github.com/OpenKinect/libfreenect) | Apache 2.0 (or GPL 2.0; XWK uses it under Apache 2.0) | Kinect 360 camera over USB |
+| [libusb](https://libusb.info/) (DLL used by libfreenect) | LGPL 2.1 | USB access for libfreenect |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | Runs the pose model on the CPU |
+| [RTMPose-m Halpe26](https://github.com/open-mmlab/mmpose) model weights | Apache 2.0 (some training datasets have research-only terms) | Body pose from the color image |

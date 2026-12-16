@@ -38,6 +38,10 @@ uint32_t DeviceStatusBits();
 // kOff, replaces its entry points with host implementations.
 void OnModuleLoaded(KernelState* kernel_state, UserModule* module);
 
+// Stops the skeleton source (turns the real camera off). Called when the
+// kernel shuts down.
+void Shutdown();
+
 }  // namespace kinect
 }  // namespace kernel
 }  // namespace xe
