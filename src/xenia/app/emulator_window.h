@@ -31,6 +31,7 @@ namespace app {
 
 class ConsoleSettingsDialog;
 class ContentListDialog;
+class KinectCheckDialog;
 
 struct RecentTitleEntry {
   std::string title_name;
@@ -101,6 +102,9 @@ class EmulatorWindow {
 
   void ToggleProfilesConfigDialog();
   void ToggleXMPConfigDialog();
+  // XWK: Kinect > Check Kinect (only while no game runs).
+  void ToggleKinectCheckDialog();
+  void CloseKinectCheckDialog();
   void ToggleConsoleSettingsDialog();
   void ToggleContentListDialog();
 
@@ -331,6 +335,7 @@ class EmulatorWindow {
   std::unique_ptr<ProfileConfigDialog> profile_config_dialog_;
 
   std::unique_ptr<XMPConfigDialog> xmp_config_dialog_;
+  std::unique_ptr<KinectCheckDialog> kinect_check_dialog_;
 
   std::vector<RecentTitleEntry> recently_launched_titles_;
 };

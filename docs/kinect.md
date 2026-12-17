@@ -8,6 +8,7 @@ the `[Kinect]` section of the configuration file.
 | Option | Values | Meaning |
 |---|---|---|
 | `kinect` | `idle` (default), `empty`, `off`, `real` | `idle`: one player standing still in front of the sensor, so Kinect-only screens can be passed with a controller. `empty`: sensor ready, nobody in view. `off`: no Kinect (the game's own NUI code runs). `real`: a Kinect 360 on USB. |
+| `kinect_check` | `false` (default), `true` | Open **Kinect > Check Kinect** when XWK starts. |
 | `kinect_motion` | empty, `wave` | Debug: `wave` makes the emulated player swing both arms once per second (useful to check that a game scores from the skeleton). |
 | `kinect_dump_image` | file path | Debug: writes the loaded game image to a file. It is game content: never share it. |
 
@@ -16,6 +17,23 @@ Example:
 ```powershell
 .\build\bin\Windows\Release\xenia_canary.exe --kinect=idle "path\to\game.iso"
 ```
+
+## Checking the sensor and framing the play area
+
+**Kinect > Check Kinect** (only while no game runs) turns the sensor on and shows:
+
+- **Camera and skeleton**: the color image with the tracked skeleton drawn over it (green
+  bones are tracked, yellow ones inferred);
+- **Silhouettes**: the players as the games draw them, over a dim depth image of the room;
+- framing hints: whether someone is tracked, the distance (1.5 to 3.5 m works), whether the
+  head and feet are in view, and whether the player is centred.
+
+The window starts on the source of the `kinect` option (the camera with `kinect=real`, the
+emulated player otherwise) and can switch between them. The sensor is turned off when the
+window closes or a game starts. If a game is running, the menu asks to stop it first.
+
+The Kinect also goes to standby when the emulation stops (**File > Stop Game**), not only
+when XWK closes; the next game turns it on again.
 
 ## Real Kinect 360 (`--kinect=real`)
 

@@ -167,6 +167,11 @@ class StandingSource : public SkeletonSource {
     return images_;
   }
 
+  void ToImage(const Joint& joint, float& u, float& v) const override {
+    u = kImageWidth * 0.5f + joint.x * kFocal / joint.z;
+    v = kImageHeight * 0.5f - joint.y * kFocal / joint.z;
+  }
+
   bool is_real() const override { return false; }
 
  private:
@@ -259,6 +264,10 @@ class RealSource : public SkeletonSource {
       images_ = std::move(out);
     }
     return images_;
+  }
+
+  void ToImage(const Joint& joint, float& u, float& v) const override {
+    kinect_real::CameraToPixel({joint.x, joint.y, joint.z}, u, v);
   }
 
   bool is_real() const override { return true; }

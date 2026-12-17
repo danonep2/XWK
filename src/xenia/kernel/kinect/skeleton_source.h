@@ -54,7 +54,16 @@ class SkeletonSource {
   virtual std::vector<Skeleton> Latest() = 0;
   // The latest camera images, or null when there are none yet. Thread-safe.
   virtual std::shared_ptr<const SensorImages> LatestImages() = 0;
+  // Where a point in camera space lands in the 640x480 images, in pixels.
+  virtual void ToImage(const Joint& joint, float& u, float& v) const = 0;
   virtual bool is_real() const = 0;
+};
+
+// Pairs of joints joined by a bone, for drawing a skeleton.
+constexpr uint8_t kBones[][2] = {
+    {3, 2},   {2, 1},   {1, 0},   {2, 4},   {4, 5},   {5, 6},   {6, 7},
+    {2, 8},   {8, 9},   {9, 10},  {10, 11}, {0, 12},  {12, 13}, {13, 14},
+    {14, 15}, {0, 16},  {16, 17}, {17, 18}, {18, 19},
 };
 
 // One player standing still 2.5 m in front of the sensor (cvar

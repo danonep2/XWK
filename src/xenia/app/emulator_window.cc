@@ -24,6 +24,7 @@
 
 #include "xenia/app/console_settings_dialog.h"
 #include "xenia/app/content_list_dialog.h"
+#include "xenia/app/kinect_check_dialog.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
@@ -57,6 +58,11 @@
 DECLARE_bool(debug);
 
 DECLARE_string(hid);
+
+DEFINE_bool(kinect_check, false,
+            "Open Kinect > Check Kinect when XWK starts (the camera, the "
+            "tracked skeleton and the silhouettes, to frame the play area).",
+            "Kinect");
 
 DECLARE_bool(guide_button);
 
@@ -938,6 +944,15 @@ bool EmulatorWindow::Initialize() {
   }
   main_menu->AddChild(std::move(hid_menu));
 
+  // XWK: Kinect menu
+  auto kinect_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Kinect");
+  {
+    kinect_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString, "&Check Kinect...", "",
+        std::bind(&EmulatorWindow::ToggleKinectCheckDialog, this)));
+  }
+  main_menu->AddChild(std::move(kinect_menu));
+
   // XMP menu
   auto xmp_menu = MenuItem::Create(MenuItem::Type::kPopup, "&XMP");
   {
@@ -995,6 +1010,10 @@ bool EmulatorWindow::Initialize() {
   }
 
   Profiler::SetUserIO(kZOrderProfiler, window_.get(), nullptr, nullptr);
+
+  if (cvars::kinect_check) {
+    ToggleKinectCheckDialog();
+  }
 
   return true;
 }
@@ -1763,6 +1782,30 @@ void EmulatorWindow::ToggleProfilesConfigDialog() {
   }
 }
 
+void EmulatorWindow::ToggleKinectCheckDialog() {
+  if (kinect_check_dialog_) {
+    CloseKinectCheckDialog();
+    return;
+  }
+  if (emulator_->is_title_open()) {
+    // The running game owns the sensor.
+    xe::ui::ImGuiDialog::ShowMessageBox(
+        imgui_drawer_.get(), "Check Kinect",
+        "A game is running and is using the Kinect.\n"
+        "Stop the game (File > Stop Game) to check the sensor.");
+    return;
+  }
+  kinect_check_dialog_ = std::make_unique<KinectCheckDialog>(
+      imgui_drawer_.get(), [this] { kinect_check_dialog_.release(); });
+}
+
+void EmulatorWindow::CloseKinectCheckDialog() {
+  if (!kinect_check_dialog_) return;
+  // Turn the camera off before a game can open it.
+  kinect_check_dialog_->StopSensor();
+  kinect_check_dialog_.reset();
+}
+
 void EmulatorWindow::ToggleXMPConfigDialog() {
   if (!xmp_config_dialog_) {
     xmp_config_dialog_ = std::unique_ptr<XMPConfigDialog>(
@@ -2348,6 +2391,9 @@ std::string EmulatorWindow::CanonicalizeFileExtension(
 
 xe::X_STATUS EmulatorWindow::RunTitle(
     const std::filesystem::path& path_to_file) {
+  // The game takes the Kinect: free it from the check window first.
+  CloseKinectCheckDialog();
+
   std::error_code ec = {};
   bool titleExists = std::filesystem::exists(path_to_file, ec);
 
@@ -2569,6 +2615,8 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
 }
 
 void EmulatorWindow::ClearDialogs() {
+  CloseKinectCheckDialog();
+
   if (profile_config_dialog_) {
     profile_config_dialog_.reset();
   }
