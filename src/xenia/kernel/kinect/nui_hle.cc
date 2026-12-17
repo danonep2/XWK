@@ -592,6 +592,19 @@ void OnModuleLoaded(KernelState* kernel_state, UserModule* module) {
   cpu::XexModule* xex = module->xex_module();
   if (!xex || !module->is_executable()) return;
 
+  // A new title (also one launched after another in the same session): the
+  // previous title's guest memory, events and streams are gone.
+  st.frame_event = 0;
+  st.frame_number = 0;
+  {
+    std::lock_guard<std::mutex> lock(StreamMutex());
+    if (!Streams().empty()) {
+      XELOGI("Kinect: forgetting {} image streams of the previous title",
+             Streams().size());
+    }
+    Streams().clear();
+  }
+
   const uint32_t base = xex->base_address();
   const uint32_t size = xex->image_size();
   const uint8_t* image = Guest(base);
