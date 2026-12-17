@@ -63,7 +63,8 @@ Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK opti
 
 ## Tested games
 
-With the emulated Kinect (`--kinect=idle`) and a controller:
+With the emulated Kinect (`--kinect=idle`) and a controller (the default, `--kinect=auto`,
+uses a connected Kinect 360 instead):
 
 | Game | Title ID | NUI entry points found | Status |
 |---|---|---|---|

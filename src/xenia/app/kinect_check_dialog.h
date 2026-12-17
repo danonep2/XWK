@@ -43,6 +43,8 @@ class KinectCheckDialog final : public ui::ImGuiDialog {
   enum class View { kCamera, kSilhouette };
 
   void StartSensor(bool real);
+  // Makes the games use the Kinect 360 (kinect = auto) or the emulated player.
+  void SetGameSensor(bool real);
   bool SensorReady();
   void UpdateTextures();
   bool UploadTexture(std::unique_ptr<ui::ImmediateTexture>& texture,

@@ -96,6 +96,17 @@ namespace xe::kinect_real
         freenect_stop_video(dev);
     }
 
+    bool CameraPresent()
+    {
+        freenect_context* ctx = nullptr;
+        if (freenect_init(&ctx, nullptr) < 0) return false;
+        freenect_set_log_level(ctx, FREENECT_LOG_ERROR);
+        freenect_select_subdevices(ctx, FREENECT_DEVICE_CAMERA);
+        const int count = freenect_num_devices(ctx);
+        freenect_shutdown(ctx);
+        return count > 0;
+    }
+
     bool Sensor::Start()
     {
         if (m_running) return true;
@@ -104,7 +115,19 @@ namespace xe::kinect_real
         freenect_set_log_level(ctx, FREENECT_LOG_ERROR);
         freenect_select_subdevices(ctx, FREENECT_DEVICE_CAMERA);
         m_ctx = ctx;
-        if (!OpenDevice())
+        constexpr int kOpenAttempts = 6;
+        bool opened = false;
+        for (int attempt = 1; attempt <= kOpenAttempts && !opened; attempt++)
+        {
+            opened = OpenDevice();
+            if (opened || freenect_num_devices(ctx) < 1) break;
+            if (attempt < kOpenAttempts)
+            {
+                JD_LOG("[kinect] the camera is busy; retrying (%d of %d)", attempt + 1, kOpenAttempts);
+                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            }
+        }
+        if (!opened)
         {
             freenect_shutdown(ctx);
             m_ctx = nullptr;

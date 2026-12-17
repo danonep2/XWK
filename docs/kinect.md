@@ -7,7 +7,7 @@ the `[Kinect]` section of the configuration file.
 
 | Option | Values | Meaning |
 |---|---|---|
-| `kinect` | `idle` (default), `empty`, `off`, `real` | `idle`: one player standing still in front of the sensor, so Kinect-only screens can be passed with a controller. `empty`: sensor ready, nobody in view. `off`: no Kinect (the game's own NUI code runs). `real`: a Kinect 360 on USB. |
+| `kinect` | `auto` (default), `real`, `idle`, `empty`, `off` | `auto`: the Kinect 360 if one is connected, otherwise the emulated player. `real`: a Kinect 360 on USB (same fallback when none can be opened). `idle`: one player standing still in front of the sensor, so Kinect-only screens can be passed with a controller. `empty`: sensor ready, nobody in view. `off`: no Kinect (the game's own NUI code runs). |
 | `kinect_check` | `false` (default), `true` | Open **Kinect > Check Kinect** when XWK starts. |
 | `kinect_motion` | empty, `wave` | Debug: `wave` makes the emulated player swing both arms once per second (useful to check that a game scores from the skeleton). |
 | `kinect_dump_image` | file path | Debug: writes the loaded game image to a file. It is game content: never share it. |
@@ -15,7 +15,7 @@ the `[Kinect]` section of the configuration file.
 Example:
 
 ```powershell
-.\build\bin\Windows\Release\xenia_canary.exe --kinect=idle "path\to\game.iso"
+.\build\bin\Windows\Release\xenia_canary.exe --kinect=auto "path\to\game.iso"
 ```
 
 ## Checking the sensor and framing the play area
@@ -28,8 +28,10 @@ Example:
 - framing hints: whether someone is tracked, the distance (1.5 to 3.5 m works), whether the
   head and feet are in view, and whether the player is centred.
 
-The window starts on the source of the `kinect` option (the camera with `kinect=real`, the
-emulated player otherwise) and can switch between them. The sensor is turned off when the
+The window starts on the source of the `kinect` option (the camera with `kinect=auto` or
+`kinect=real`, the emulated player otherwise) and can switch between them. The choice is
+also what the games get: it sets `kinect` to `auto` (Kinect 360) or `idle` (emulated player)
+and saves the configuration. The sensor is turned off when the
 window closes or a game starts. If a game is running, the menu asks to stop it first.
 
 The Kinect also goes to standby when the emulation stops (**File > Stop Game**), not only

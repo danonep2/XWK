@@ -10,6 +10,7 @@
 #define XENIA_KERNEL_KINECT_NUI_HLE_H_
 
 #include <cstdint>
+#include <string>
 
 namespace xe {
 namespace kernel {
@@ -23,11 +24,17 @@ namespace kinect {
 enum class Mode {
   kOff,    // No Kinect: the game's own NUI code runs and finds no sensor.
   kEmpty,  // A ready sensor with nobody in front of it.
-  kIdle,   // One player standing still in front of the sensor (default).
-  kReal,   // A real Kinect 360 on USB, with the pose estimated on the PC.
+  kIdle,   // One player standing still in front of the sensor.
+  kReal,   // A real Kinect 360 on USB, with the pose estimated on the PC;
+           // the emulated player when none can be opened ("auto", default).
 };
 
 Mode GetMode();
+
+// Changes the "kinect" setting (auto, real, idle, empty, off) for the next
+// title, as if it came from the configuration file. The caller saves the
+// configuration if it should persist.
+void SetModeSetting(const std::string& name);
 
 // Bits of X_NUI_DEVICE_STATUS::status_bits for XamNuiGetDeviceStatus:
 // bit 0 = connected, bit 1 = ready. 0 when the mode is kOff.

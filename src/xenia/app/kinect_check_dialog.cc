@@ -8,6 +8,9 @@
 
 #include "xenia/app/kinect_check_dialog.h"
 
+#include "xenia/config.h"
+#include "xenia/kernel/kinect/nui_hle.h"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -56,7 +59,7 @@ KinectCheckDialog::KinectCheckDialog(ui::ImGuiDrawer* imgui_drawer,
                                      std::function<void()> on_closed)
     : ui::ImGuiDialog(imgui_drawer), on_closed_(std::move(on_closed)) {
   // Start with the sensor the games get: the camera with kinect=real.
-  StartSensor(cvars::kinect == "real");
+  StartSensor(cvars::kinect == "real" || cvars::kinect == "auto");
 }
 
 KinectCheckDialog::~KinectCheckDialog() { StopSensor(); }
@@ -69,6 +72,14 @@ void KinectCheckDialog::StartSensor(bool real) {
     return real ? kernel::kinect::CreateRealSource()
                 : kernel::kinect::CreateStandingSource();
   });
+}
+
+void KinectCheckDialog::SetGameSensor(bool real) {
+  kernel::kinect::SetModeSetting(real ? "auto" : "idle");
+  config::SaveConfig();
+  XELOGI("Kinect check: games will get {}",
+         real ? "the Kinect 360 (kinect = auto)"
+              : "the emulated player (kinect = idle)");
 }
 
 void KinectCheckDialog::StopSensor() {
@@ -280,11 +291,14 @@ void KinectCheckDialog::OnDraw(ImGuiIO& io) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Source:");
     ImGui::SameLine();
+    // The choice is also the sensor the games get (cvar "kinect", saved).
     if (ImGui::RadioButton("Kinect 360", want_real_) && !want_real_) {
+      SetGameSensor(true);
       StartSensor(true);
     }
     ImGui::SameLine();
     if (ImGui::RadioButton("Emulated player", !want_real_) && want_real_) {
+      SetGameSensor(false);
       StartSensor(false);
     }
     if (!ready && !starting_.valid() && want_real_) {

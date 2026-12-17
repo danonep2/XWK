@@ -284,6 +284,10 @@ class RealSource : public SkeletonSource {
 std::unique_ptr<SkeletonSource> CreateRealSource() {
 #if XWK_KINECT_REAL
   if (!kinect_real::RuntimeAvailable()) return nullptr;
+  if (!kinect_real::CameraPresent()) {
+    XELOGI("Kinect: no Kinect 360 camera found on USB");
+    return nullptr;
+  }
   const std::wstring model = kinect_real::FindPoseModel();
   if (model.empty()) {
     XELOGW("Kinect: pose model rtmpose-m-halpe26-256x192.onnx not found");

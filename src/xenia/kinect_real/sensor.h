@@ -30,6 +30,9 @@ namespace xe::kinect_real
         uint64_t rgbSeq = 0, depthSeq = 0;
     };
 
+    // True when libfreenect sees at least one Kinect camera (cheap; nothing opened).
+    bool CameraPresent();
+
     class Sensor
     {
     public:

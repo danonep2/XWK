@@ -59,10 +59,11 @@
 #include "xenia/kernel/xthread.h"
 #include "xenia/memory.h"
 
-DEFINE_string(kinect, "idle",
-              "Kinect sensor reported to games: idle (one player standing "
-              "still), empty (sensor ready, nobody in view), off (no Kinect) "
-              "or real (Kinect 360 on USB).",
+DEFINE_string(kinect, "auto",
+              "Kinect sensor reported to games: auto (the Kinect 360 if one "
+              "is connected, otherwise the emulated player), real (Kinect 360 "
+              "on USB), idle (emulated player standing still), empty (sensor "
+              "ready, nobody in view) or off (no Kinect).",
               "Kinect");
 DEFINE_path(kinect_dump_image, "",
             "Debug: write the loaded title image to this file (never share "
@@ -92,10 +93,14 @@ Mode ParseMode() {
   const std::string& name = cvars::kinect;
   if (name == "off") return Mode::kOff;
   if (name == "empty") return Mode::kEmpty;
-  if (name == "real") return Mode::kReal;
+  // auto: the real sensor, falling back to the emulated player when no
+  // Kinect 360 can be opened (StartSource does the fallback).
+  if (name == "real" || name == "auto") return Mode::kReal;
   if (name != "idle") {
-    XELOGW("Kinect: unknown mode '{}' (idle, empty, off, real); using idle",
-           name);
+    XELOGW(
+        "Kinect: unknown mode '{}' (auto, real, idle, empty, off); using auto",
+        name);
+    return Mode::kReal;
   }
   return Mode::kIdle;
 }
@@ -202,7 +207,11 @@ void StartSource() {
   st.source = st.mode == Mode::kReal ? CreateRealSource() : nullptr;
   if (!st.source) st.source = CreateStandingSource();
   if (st.mode == Mode::kReal && !st.source->is_real()) {
-    XELOGW("Kinect: the real sensor is not available; using a standing player");
+    XELOGW(
+        "Kinect: no Kinect 360 could be opened; the game gets the emulated "
+        "player standing still");
+  } else if (st.source->is_real()) {
+    XELOGI("Kinect: the game gets the Kinect 360 camera");
   }
 }
 
@@ -569,6 +578,10 @@ bool Replace(cpu::XexModule* xex, uint32_t address, const char* name,
 }  // namespace
 
 Mode GetMode() { return state().mode; }
+
+void SetModeSetting(const std::string& name) {
+  OVERRIDE_string(kinect, name);
+}
 
 void Shutdown() {
   auto& st = state();
