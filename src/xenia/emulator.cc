@@ -1,4 +1,4 @@
-/**
+﻿/**
  ******************************************************************************
  * Xenia : Xbox 360 Emulator Research Project                                 *
  ******************************************************************************
@@ -41,6 +41,7 @@
 #include "xenia/hid/input_driver.h"
 #include "xenia/hid/input_system.h"
 #include "xenia/kernel/kernel_state.h"
+#include "xenia/kernel/kinect/nui_hle.h"
 #include "xenia/kernel/title_id_utils.h"
 #include "xenia/kernel/user_module.h"
 #include "xenia/kernel/xam/achievement_manager.h"
@@ -382,6 +383,10 @@ X_STATUS Emulator::TerminateTitle() {
   }
 
   kernel_state_->TerminateTitle();
+
+  // XWK: stopping the emulation turns the Kinect off (the camera goes back to
+  // standby); the next title turns it on again in NuiInitialize.
+  kernel::kinect::Shutdown();
 
   if (audio_media_player_) {
     audio_media_player_->ResetForTitleTermination();

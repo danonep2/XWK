@@ -578,7 +578,10 @@ void Shutdown() {
     std::lock_guard<std::mutex> lock(st.source_mutex);
     source = std::move(st.source);
   }
-  source.reset();
+  if (source) {
+    source.reset();
+    XELOGI("Kinect: sensor stopped (standby until a title starts it)");
+  }
 }
 
 uint32_t DeviceStatusBits() {

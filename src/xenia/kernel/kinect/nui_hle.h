@@ -39,7 +39,8 @@ uint32_t DeviceStatusBits();
 void OnModuleLoaded(KernelState* kernel_state, UserModule* module);
 
 // Stops the skeleton source (turns the real camera off). Called when the
-// kernel shuts down.
+// emulation stops (Emulator::TerminateTitle) and when the kernel shuts down;
+// the next NuiInitialize starts it again.
 void Shutdown();
 
 }  // namespace kinect
