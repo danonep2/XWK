@@ -1,4 +1,4 @@
-/**
+﻿/**
  ******************************************************************************
  * XWK : Xbox 360 emulator for Kinect games (based on Xenia Canary)           *
  ******************************************************************************
@@ -55,6 +55,38 @@ namespace xe::kinect_real
         };
     }
 
+    void PlayerMask(const Skeleton& skel, const uint16_t* depth, uint8_t* player)
+    {
+        float u0 = 1e9f, v0 = 1e9f, u1 = -1e9f, v1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+        for (const Vec3& j : skel.joints)
+        {
+            if (j.z <= 0.1f) continue;
+            float u, v;
+            CameraToPixel(j, u, v);
+            u0 = std::min(u0, u); u1 = std::max(u1, u);
+            v0 = std::min(v0, v); v1 = std::max(v1, v);
+            z0 = std::min(z0, j.z); z1 = std::max(z1, j.z);
+        }
+        if (u1 < u0 || v1 < v0) return;
+        // Margins for the flesh around the joints: hands and head stick out of the box.
+        const float mu = std::max(20.0f, (u1 - u0) * 0.2f), mv = std::max(20.0f, (v1 - v0) * 0.12f);
+        const int x0 = std::max(0, int(u0 - mu)), x1 = std::min(kWidth - 1, int(u1 + mu));
+        const int y0 = std::max(0, int(v0 - mv)), y1 = std::min(kHeight - 1, int(v1 + mv * 0.5f));
+        const float zNear = (z0 - 0.35f) * 1000.0f, zFar = (z1 + 0.35f) * 1000.0f;
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                const int i = y * kWidth + x;
+                const float d = depth[i];
+                if (d < zNear || d > zFar) continue;
+                // The floor at the feet has the same depth as the body: drop it.
+                if (PixelToCamera(float(x), float(y), d).y < skel.floorY + 0.04f) continue;
+                player[i] = 1;
+            }
+        }
+    }
+
     Tracker::~Tracker() { Stop(); }
 
     bool Tracker::Start(const std::wstring& modelPath, int threads)
@@ -92,6 +124,12 @@ namespace xe::kinect_real
         if (m_rgb.empty()) return false;
         rgb = m_rgb;
         return true;
+    }
+
+    std::shared_ptr<const Images> Tracker::LatestImages() const
+    {
+        std::lock_guard lock(m_mutex);
+        return m_images;
     }
 
     void Tracker::Run()
@@ -191,9 +229,16 @@ namespace xe::kinect_real
 
             statsFrames++;
             inferSum += inferMs;
+            auto images = std::make_shared<Images>();
+            images->seq = frame.rgbSeq;
+            images->rgb = frame.rgb;
+            images->depth = frame.depth;
+            images->player.assign(frame.depth.size(), 0);
+            if (skel.tracked) PlayerMask(skel, frame.depth.data(), images->player.data());
             std::lock_guard lock(m_mutex);
             skel.personId = personId;
             m_latest = skel;
+            m_images = std::move(images);
             m_rgb.swap(frame.rgb);
             m_stats.frames++;
             const float span = std::chrono::duration<float>(now - statsStart).count();

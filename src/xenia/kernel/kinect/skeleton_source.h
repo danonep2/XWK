@@ -35,12 +35,25 @@ struct Skeleton {
   std::array<bool, kJointCount> joint_tracked{};
 };
 
+// One camera frame, 640x480, depth registered to the color image.
+constexpr uint32_t kImageWidth = 640;
+constexpr uint32_t kImageHeight = 480;
+
+struct SensorImages {
+  uint64_t sequence = 0;          // grows with every new camera frame
+  std::vector<uint8_t> rgb;       // R, G, B per pixel; empty = no color image
+  std::vector<uint16_t> depth;    // millimetres, 0 = no reading
+  std::vector<uint8_t> player;    // 0 = nobody, n = skeleton slot n - 1
+};
+
 // Produces the players in front of the sensor.
 class SkeletonSource {
  public:
   virtual ~SkeletonSource() = default;
   // The latest skeletons (up to 6), thread-safe.
   virtual std::vector<Skeleton> Latest() = 0;
+  // The latest camera images, or null when there are none yet. Thread-safe.
+  virtual std::shared_ptr<const SensorImages> LatestImages() = 0;
   virtual bool is_real() const = 0;
 };
 

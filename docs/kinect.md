@@ -56,6 +56,24 @@ The matched functions are replaced with host code (`nui_hle.cc`) in the same way
 kernel imports. The skeleton frames come from a `SkeletonSource`
 (`skeleton_source.cc`): the emulated standing player or, with `kinect=real`, the real sensor.
 
+### Camera images
+
+Games also read image streams: the player silhouettes in the menus, at step-in and during
+songs come from the depth image with the player index, and the photos of the players come
+from the color image. XWK fills these streams from the same source:
+
+| Stream (`NUI_IMAGE_TYPE`) | Sizes | XWK pixels |
+|---|---|---|
+| 0 `DEPTH_AND_PLAYER_INDEX`, 4 `..._IN_COLOR_SPACE`, 7 `..._80x60` | 320x240, 80x60 | 16-bit big-endian, depth in mm `<< 3` \| player (1 = first skeleton) |
+| 3 `DEPTH`, 5 `DEPTH_IN_COLOR_SPACE`, 8 `DEPTH_80x60` | 320x240, 80x60 | same, player 0 |
+| 1 `COLOR` | 640x480 | 32-bit X8R8G8B8, big-endian |
+
+Types 2 (`COLOR_YUV`) and 6 (`COLOR_IN_DEPTH_SPACE`) are not provided yet. Each frame is a
+`NUI_IMAGE_FRAME` whose texture is an Xbox 360 D3D texture header over linear memory, with
+rows padded to 256 bytes, as the console library builds them. With `kinect=idle` the images
+show the emulated player drawn from its skeleton; with `kinect=real` they are the camera's,
+with the player marked from the depth around the tracked skeleton.
+
 The log lists what was found, for example:
 
 ```

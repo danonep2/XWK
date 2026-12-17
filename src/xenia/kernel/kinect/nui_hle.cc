@@ -1,4 +1,4 @@
-/**
+﻿/**
  ******************************************************************************
  * XWK : Xbox 360 emulator for Kinect games (based on Xenia Canary)           *
  ******************************************************************************
@@ -20,7 +20,7 @@
 //   NuiSetFrameEndEvent(event, flags)                -> event signalled at 30 Hz
 //   NuiSkeletonTrackingEnable(event, flags)          -> S_OK
 //   NuiImageStreamOpen(type, res, flags, limit, event, *stream) -> S_OK
-//   NuiImageStreamGetNextFrame(stream, timeout, **frame)        -> no data
+//   NuiImageStreamGetNextFrame(stream, timeout, **frame)        -> a frame per camera frame
 //   NuiImageStreamReleaseFrame(stream, frame)                   -> S_OK
 //   NuiSkeletonGetNextFrame(timeout, NUI_SKELETON_FRAME*)       -> a frame
 //   NuiIdentityIdentify(tracking_id, flags, callback, context)  -> enrollment 0
@@ -57,6 +57,7 @@
 #include "xenia/kernel/user_module.h"
 #include "xenia/kernel/xevent.h"
 #include "xenia/kernel/xthread.h"
+#include "xenia/memory.h"
 
 DEFINE_string(kinect, "idle",
               "Kinect sensor reported to games: idle (one player standing "
@@ -211,7 +212,7 @@ void StartSource() {
 void NuiInitialize(cpu::ppc::PPCContext* ctx, KernelState*) {
   XELOGI("Kinect: NuiInitialize(flags {:08X}): emulated sensor, mode {}",
          uint32_t(ctx->r[3]), cvars::kinect);
-  if (PlayerModes()) StartSource();
+  if (state().mode != Mode::kOff) StartSource();
   if (!state().clock_started.exchange(true)) std::thread(FrameClock).detach();
   ctx->r[3] = kSOk;
 }
@@ -230,30 +231,233 @@ void NuiSkeletonTrackingEnable(cpu::ppc::PPCContext* ctx, KernelState*) {
   ctx->r[3] = kSOk;
 }
 
+// --- Image streams -----------------------------------------------------------
+//
+// The NUI library of the title (observed in Just Dance 2015) hands out a
+// NUI_IMAGE_FRAME per frame whose pFrameTexture is an Xbox 360 D3D texture
+// header over linear memory. Titles lock it (the game's own D3D LockRect
+// reads the GPU fetch constant: base address, pitch, size) and copy
+// height * pitch bytes. Pixel formats, from the library's per-type table:
+// depth images are 16-bit big-endian (depth in mm << 3 | player index), color
+// is 32-bit X8R8G8B8, big-endian.
+
+enum class ImageKind { kDepthAndPlayer, kDepth, kColor };
+
+struct ImageStream {
+  uint32_t type = 0;
+  uint32_t resolution = 0;
+  ImageKind kind = ImageKind::kDepth;
+  uint32_t width = 0, height = 0, bytes_per_pixel = 0, pitch = 0;
+  uint32_t frame = 0;   // NUI_IMAGE_FRAME (0x28) + texture header (0x34)
+  uint32_t pixels = 0;  // physical memory
+  uint64_t last_sequence = 0;
+  uint32_t frame_number = 0;
+  uint32_t delivered = 0;
+};
+
+constexpr uint32_t kImageFrameBytes = 0x28;
+constexpr uint32_t kTextureHeaderBytes = 0x34;
+constexpr uint32_t kMaxStreams = 16;
+constexpr uint32_t kFrameNotReady = 0x83010001;
+
+std::mutex& StreamMutex() {
+  static std::mutex m;
+  return m;
+}
+std::vector<ImageStream>& Streams() {
+  static std::vector<ImageStream> s;
+  return s;
+}
+
+// NUI_IMAGE_TYPE of the console library (names in its type table).
+bool ImageKindOf(uint32_t type, ImageKind& kind) {
+  switch (type) {
+    case 0:  // DEPTH_AND_PLAYER_INDEX
+    case 4:  // DEPTH_AND_PLAYER_INDEX_IN_COLOR_SPACE
+    case 7:  // DEPTH_AND_PLAYER_INDEX_80x60
+      kind = ImageKind::kDepthAndPlayer;
+      return true;
+    case 3:  // DEPTH
+    case 5:  // DEPTH_IN_COLOR_SPACE
+    case 8:  // DEPTH_80x60
+      kind = ImageKind::kDepth;
+      return true;
+    case 1:  // COLOR
+      kind = ImageKind::kColor;
+      return true;
+    default:  // 2 COLOR_YUV, 6 COLOR_IN_DEPTH_SPACE: not provided
+      return false;
+  }
+}
+
+// The base address is the CPU (virtual) address, as XGOffsetResourceAddress
+// leaves it: the title's LockRect returns it unchanged.
+void WriteTextureHeader(uint32_t header, const ImageStream& s) {
+  // D3DResource: Common (texture, CPU cached), ReferenceCount, Fence,
+  // ReadFence, Identifier, BaseFlush; D3DBaseTexture: MipFlush.
+  Write32(header + 0x00, 0x00200003);
+  Write32(header + 0x04, 1);
+  Write32(header + 0x08, 0);
+  Write32(header + 0x0C, 0);
+  Write32(header + 0x10, 0);
+  Write32(header + 0x14, 0xFFFF0000);
+  Write32(header + 0x18, 0xFFFF0000);
+  // GPU texture fetch constant, 6 dwords.
+  const uint32_t format =
+      s.kind == ImageKind::kColor ? 0x86   // k_8_8_8_8, endian 8in32
+                                  : 0x58;  // k_16, endian 8in16
+  Write32(header + 0x1C, 2 | ((s.pitch / s.bytes_per_pixel / 32) << 22));
+  Write32(header + 0x20, format | (s.pixels & 0xFFFFF000));
+  Write32(header + 0x24, (s.width - 1) | ((s.height - 1) << 13));
+  Write32(header + 0x28, 0x688 << 1);  // swizzle XYZW
+  Write32(header + 0x2C, 0);
+  Write32(header + 0x30, 1 << 9);  // 2D, no mips
+}
+
+// Converts the 640x480 camera images to the stream's size and format.
+void FillPixels(const ImageStream& s, const SensorImages& images) {
+  uint8_t* out = Guest(s.pixels);
+  const bool have_depth = images.depth.size() >= kImageWidth * kImageHeight;
+  const bool have_rgb = images.rgb.size() >= kImageWidth * kImageHeight * 3;
+  for (uint32_t y = 0; y < s.height; y++) {
+    const uint32_t sy = y * kImageHeight / s.height;
+    uint8_t* row = out + y * s.pitch;
+    for (uint32_t x = 0; x < s.width; x++) {
+      const uint32_t i = sy * kImageWidth + x * kImageWidth / s.width;
+      if (s.kind == ImageKind::kColor) {
+        uint32_t argb = 0xFF000000;
+        if (have_rgb) {
+          const uint8_t* p = &images.rgb[i * 3];
+          argb |= (uint32_t(p[0]) << 16) | (uint32_t(p[1]) << 8) | p[2];
+        }
+        xe::store_and_swap<uint32_t>(row + x * 4, argb);
+      } else {
+        uint16_t value = 0;
+        if (have_depth) {
+          value = uint16_t(std::min<uint32_t>(images.depth[i], 0x1FFF) << 3);
+          if (s.kind == ImageKind::kDepthAndPlayer && !images.player.empty()) {
+            value |= images.player[i] & 7;
+          }
+        }
+        xe::store_and_swap<uint16_t>(row + x * 2, value);
+      }
+    }
+  }
+}
+
 void NuiImageStreamOpen(cpu::ppc::PPCContext* ctx, KernelState*) {
+  const uint32_t type = uint32_t(ctx->r[3]);
+  const uint32_t resolution = uint32_t(ctx->r[4]);
   const uint32_t stream_out = uint32_t(ctx->r[8]);
   XELOGI(
       "Kinect: NuiImageStreamOpen(type {}, resolution {}, flags {:08X}, "
       "frame limit {}, event {:08X}) from {:08X}",
-      uint32_t(ctx->r[3]), uint32_t(ctx->r[4]), uint32_t(ctx->r[5]),
-      uint32_t(ctx->r[6]), uint32_t(ctx->r[7]), uint32_t(ctx->lr));
-  if (stream_out) Write32(stream_out, kStreamTag | (uint32_t(ctx->r[3]) & 0xFF));
+      type, resolution, uint32_t(ctx->r[5]), uint32_t(ctx->r[6]),
+      uint32_t(ctx->r[7]), uint32_t(ctx->lr));
+  ImageKind kind;
+  if (!stream_out || resolution > 2 || !ImageKindOf(type, kind)) {
+    XELOGW("Kinect: image type {} resolution {} is not provided", type,
+           resolution);
+    ctx->r[3] = kEInvalidArg;
+    return;
+  }
+  std::lock_guard<std::mutex> lock(StreamMutex());
+  auto& streams = Streams();
+  // Opening the same stream again (after NuiShutdown) reuses its memory.
+  for (uint32_t i = 0; i < streams.size(); i++) {
+    if (streams[i].type == type && streams[i].resolution == resolution) {
+      Write32(stream_out, kStreamTag | i);
+      ctx->r[3] = kSOk;
+      return;
+    }
+  }
+  if (streams.size() >= kMaxStreams) {
+    ctx->r[3] = kEInvalidArg;
+    return;
+  }
+  ImageStream s;
+  s.type = type;
+  s.resolution = resolution;
+  s.kind = kind;
+  constexpr uint32_t kSizes[3][2] = {{80, 60}, {320, 240}, {640, 480}};
+  s.width = kSizes[resolution][0];
+  s.height = kSizes[resolution][1];
+  s.bytes_per_pixel = kind == ImageKind::kColor ? 4 : 2;
+  // Rows padded to 256 bytes, as the console library sizes its frames (320x240
+  // depth: 768-byte rows; 80x60: 256-byte rows).
+  s.pitch = (s.width * s.bytes_per_pixel + 255) & ~255u;
+  Memory* memory = state().kernel_state->memory();
+  s.frame = memory->SystemHeapAlloc(kImageFrameBytes + kTextureHeaderBytes);
+  s.pixels = memory->SystemHeapAlloc((s.pitch * s.height + 0xFFF) & ~0xFFFu,
+                                     0x1000, kSystemHeapPhysical);
+  if (!s.frame || !s.pixels) {
+    XELOGE("Kinect: out of guest memory for an image stream");
+    ctx->r[3] = 0x8007000E;  // E_OUTOFMEMORY
+    return;
+  }
+  WriteTextureHeader(s.frame + kImageFrameBytes, s);
+  XELOGI("Kinect: image stream {} = type {} {}x{}, frame {:08X}, pixels {:08X}",
+         streams.size(), type, s.width, s.height, s.frame, s.pixels);
+  Write32(stream_out, kStreamTag | uint32_t(streams.size()));
+  streams.push_back(s);
   ctx->r[3] = kSOk;
 }
 
 void NuiImageStreamGetNextFrame(cpu::ppc::PPCContext* ctx, KernelState*) {
-  const uint32_t stream = uint32_t(ctx->r[3]);
+  const uint32_t handle = uint32_t(ctx->r[3]);
   const uint32_t frame_out = uint32_t(ctx->r[5]);
-  // Log the first request of each stream, and then every 1000th.
-  static std::atomic<uint32_t> calls[256];
-  const uint32_t n = calls[stream & 0xFF]++;
-  if (n == 0 || n % 1000 == 999) {
-    XELOGI("Kinect: NuiImageStreamGetNextFrame(stream {:08X}, timeout {}) "
-           "call {} from {:08X}",
-           stream, uint32_t(ctx->r[4]), n + 1, uint32_t(ctx->lr));
+  if (!frame_out) {
+    ctx->r[3] = kEInvalidArg;
+    return;
   }
-  if (frame_out) Write32(frame_out, 0);
-  ctx->r[3] = kFrameNoData;  // no camera images yet
+  Write32(frame_out, 0);
+  std::shared_ptr<const SensorImages> images;
+  if (PlayerModes() || state().mode == Mode::kEmpty) {
+    std::lock_guard<std::mutex> lock(state().source_mutex);
+    if (state().source) images = state().source->LatestImages();
+  }
+  std::lock_guard<std::mutex> lock(StreamMutex());
+  auto& streams = Streams();
+  const uint32_t index = handle - kStreamTag;
+  if ((handle & 0xFFFF0000) != kStreamTag || index >= streams.size()) {
+    ctx->r[3] = kEInvalidArg;
+    return;
+  }
+  ImageStream& s = streams[index];
+  // A frame only when the camera has a new one, as on the console.
+  if (!images || images->sequence == s.last_sequence) {
+    ctx->r[3] = kFrameNotReady;
+    return;
+  }
+  s.last_sequence = images->sequence;
+  if (state().mode == Mode::kEmpty) {
+    // Nobody in view: the images without the player.
+    SensorImages empty = *images;
+    std::fill(empty.player.begin(), empty.player.end(), 0);
+    FillPixels(s, empty);
+  } else {
+    FillPixels(s, *images);
+  }
+  const uint64_t ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          std::chrono::steady_clock::now() - state().start)
+                          .count();
+  const uint32_t f = s.frame;
+  Write32(f + 0x00, uint32_t(ms >> 32));  // liTimeStamp
+  Write32(f + 0x04, uint32_t(ms));
+  Write32(f + 0x08, s.frame_number++);   // dwFrameNumber
+  Write32(f + 0x0C, s.type);             // eImageType
+  Write32(f + 0x10, s.resolution);       // eResolution
+  Write32(f + 0x14, f + kImageFrameBytes);  // pFrameTexture
+  Write32(f + 0x18, 0);                  // dwFrameFlags
+  Write32(f + 0x1C, 0);                  // ViewArea: digital zoom 1x
+  Write32(f + 0x20, 0);                  //   centre x
+  Write32(f + 0x24, 0);                  //   centre y
+  Write32(frame_out, f);
+  if (s.delivered++ == 0) {
+    XELOGI("Kinect: first frame of image stream {} (type {}) delivered", index,
+           s.type);
+  }
+  ctx->r[3] = kSOk;
 }
 
 void NuiImageStreamReleaseFrame(cpu::ppc::PPCContext* ctx, KernelState*) {

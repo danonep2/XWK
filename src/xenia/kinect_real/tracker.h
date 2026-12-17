@@ -15,6 +15,7 @@
 #include "xenia/kinect_real/pose.h"
 
 #include <atomic>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -28,6 +29,19 @@ namespace xe::kinect_real
         uint64_t frames = 0;
     };
 
+    // One camera frame with the tracked person marked (player 1 = the person).
+    struct Images
+    {
+        uint64_t seq = 0;
+        std::vector<uint8_t> rgb;     // kWidth * kHeight * 3
+        std::vector<uint16_t> depth;  // kWidth * kHeight, mm, registered to rgb
+        std::vector<uint8_t> player;  // kWidth * kHeight, 0 = nobody, 1 = the person
+    };
+
+    // Marks the pixels of the person: inside the box around the joints, at the
+    // body's depth, and above the floor.
+    void PlayerMask(const Skeleton& skel, const uint16_t* depth, uint8_t* player);
+
     class Tracker
     {
     public:
@@ -39,6 +53,8 @@ namespace xe::kinect_real
         TrackerStats Stats() const;
         // Latest color frame (for display). False if none yet.
         bool LatestColor(std::vector<uint8_t>& rgb) const;
+        // Latest camera frame with the person mask. Null if none yet.
+        std::shared_ptr<const Images> LatestImages() const;
         bool Running() const { return m_running; }
 
     private:
@@ -52,6 +68,7 @@ namespace xe::kinect_real
         Skeleton m_latest;
         TrackerStats m_stats;
         std::vector<uint8_t> m_rgb;
+        std::shared_ptr<const Images> m_images;
     };
 
     // Finds the model next to the executable or in deps\models (up to four folders up).
