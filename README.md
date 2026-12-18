@@ -39,7 +39,7 @@ file system) is Xenia Canary.
 - Git.
 
 ```powershell
-git clone --recurse-submodules <this repository> XWK
+git clone --recurse-submodules https://github.com/danonep2/XWK.git XWK
 cd XWK
 .\xb.bat setup
 .\xb.bat build --config=release
@@ -53,6 +53,9 @@ Xenia Canary).
 ```powershell
 .\build\bin\Windows\Release\xenia_canary.exe "path\to\game.iso"
 ```
+
+The executable keeps Xenia Canary's name (`xenia_canary.exe`) for now, so the inherited build
+scripts keep working.
 
 Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK options:
 
@@ -75,10 +78,18 @@ uses a connected Kinect 360 instead):
 In Just Dance 2018 and 2019, press START and a direction first: the menus switch from the
 Kinect cursor to the controller.
 
+## Contributing
+
+Contributions are welcome: bug reports, tests with your own games and sensor, documentation and
+code. Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) first. Please report XWK problems here,
+not to the Xenia Canary project.
+
 ## License
 
-XWK keeps Xenia Canary's [BSD 3-Clause license](LICENSE). Third-party components and their
-licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+XWK is open source under the [BSD 3-Clause license](LICENSE), the same license as Xenia
+Canary. The license keeps Xenia Canary's copyright notice (Ben Vanik, 2015) next to the XWK
+contributors' own; files inherited from Xenia Canary keep their original headers. Third-party
+components and their licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Disclaimer
 

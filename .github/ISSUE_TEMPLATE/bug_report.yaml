@@ -1,38 +1,44 @@
 name: Bug report
-description: Template for bug reports.
+description: Something in XWK does not work as expected.
 labels: bug
 body:
   - id: disclaimer
     type: markdown
     attributes:
       value: |
-        Try to create a very concise title that's straight to the point.
+        Keep the title short and to the point.
 
-        **THIS IS NOT A SUPPORT FORUM!** For support, first read the wiki: https://github.com/xenia-canary/xenia-canary/wiki
-        If your question wasn't answered there or you need help, proceed to #help in the Discord server: https://discord.gg/Q9mxZf9
+        Do not attach or link game files (disc images, executables, dumps). Logs and
+        screenshots are fine.
 
-        DO NOT CREATE ISSUES ABOUT SPECIFIC GAMES IN THIS REPOSITORY!
-        A game specific issue would be e.g. "Game X crashes after you hit a character a certain way"
-        A Xenia issue would be e.g. "Kernel export NtDoSomething does nothing"
-        For specific games, visit https://github.com/xenia-canary/game-compatibility#game-compatibility
+        If the problem also happens in Xenia Canary with a non-Kinect game, it is probably an
+        emulation issue inherited from Xenia Canary rather than an XWK one. Please still tell
+        us, but do not report XWK issues to the Xenia Canary project.
   - id: validation
     type: checkboxes
     attributes:
       label: Validation
       options:
-      - label: I've read the [FAQ](https://github.com/xenia-canary/xenia-canary/wiki/FAQ).
+      - label: I've checked that this issue hasn't already been reported.
         required: true
-      - label: The Xenia build used is from a Canary branch. (not UWP/MLBS/AlexVS/master/pull requests, etc)
+      - label: I'm using my own copy of the game.
         required: true
-      - label: This issue isn't for tech support (help with Xenia).
-        required: true
-      - label: If this issue occurs in a specific game, I've done analysis to locate the faulty subsystem of the emulator and a potential reason in it.
-        required: true
-      - label: I've checked if this issue hasn't already been reported.
-        required: true
-      - label: 'My device meets the minimum requirements: https://github.com/xenia-canary/xenia-canary/wiki/Quickstart#system-requirements'
-        required: true
-      - label: '(If building) I have read the building doc: https://github.com/xenia-canary/xenia-canary/blob/master/docs/building.md'
+      - label: '(If building) I have read the README and docs/building.md.'
+  - id: game
+    type: input
+    attributes:
+      label: Game and title ID
+      description: The title ID is shown in the window title, for example 555308C1.
+  - id: kinect
+    type: dropdown
+    attributes:
+      label: Kinect mode
+      options:
+        - Real Kinect 360 (--kinect=real or auto with a sensor)
+        - Emulated player (--kinect=idle)
+        - Other / not relevant
+    validations:
+      required: true
   - id: problem
     type: textarea
     attributes:
@@ -45,6 +51,11 @@ body:
       label: Describe what should happen
     validations:
       required: true
+  - id: system
+    type: textarea
+    attributes:
+      label: System
+      description: Windows version, GPU, XWK commit or build, controller.
   - id: callstack
     type: textarea
     attributes:

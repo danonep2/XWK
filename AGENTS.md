@@ -18,9 +18,9 @@ games that need them.
   ONNX Runtime plus depth), or from an emulated player.
 - First test targets: Just Dance 2014, 2018 and 2019 (USA).
 
-Prior work: the static-recompilation port in `C:\Users\ogaid\Documents\justdance-port`
-(its `HISTORICO.md` documents the NUI findings for Just Dance 2014). Reuse its code where it
-fits; do not change that project from here.
+Prior work: the maintainer's local static-recompilation port of Just Dance 2014 (not public;
+its project log documents the NUI findings for that game). Where it is available on the
+machine, reuse its code where it fits; do not change that project from here.
 
 ## Mandatory rules
 
