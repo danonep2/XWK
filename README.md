@@ -12,8 +12,8 @@ of the Xbox 360 library. XWK adds the piece those games are missing: a Kinect se
 - **Controllers:** everything Xenia Canary supports (XInput, SDL gamepads, keyboard), for the
   menus and modes that need them.
 
-> **Status:** early development. Not affiliated with or endorsed by the Xenia project or
-> Microsoft. Xbox, Xbox 360 and Kinect are trademarks of Microsoft.
+> **Status:** early development. Not affiliated with or endorsed by the Xenia project,
+> Microsoft or any game publisher. Xbox, Xbox 360 and Kinect are trademarks of Microsoft.
 
 ## How it works
 
@@ -66,17 +66,8 @@ Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK opti
 
 ## Tested games
 
-With the emulated Kinect (`--kinect=idle`) and a controller (the default, `--kinect=auto`,
-uses a connected Kinect 360 instead):
-
-| Game | Title ID | NUI entry points found | Status |
-|---|---|---|---|
-| Just Dance 2014 | 555308C1 | 10/10 | Menus and songs playable; the emulated player joins the song |
-| Just Dance 2018 | 555308D7 | 10/10 | Menus and songs playable; the emulated player joins the song |
-| Just Dance 2019 | 555308D9 | 10/10 | Menus and songs playable; the emulated player joins the song |
-
-In Just Dance 2018 and 2019, press START and a direction first: the menus switch from the
-Kinect cursor to the controller.
+The games tested so far and how far they get are listed in
+[docs/compatibility](docs/compatibility/README.md).
 
 ## Contributing
 
@@ -95,3 +86,7 @@ components and their licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 This project is for research and to keep Kinect games playable on hardware you own. It is not
 meant to enable piracy: dump your own discs. Discussion of illegal activity is not welcome.
+
+Game titles are mentioned only to say which games were tested. They are trademarks of their
+respective owners (for example, Just Dance is a trademark of Ubisoft Entertainment), who are
+not affiliated with XWK and do not endorse it.

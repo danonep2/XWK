@@ -42,6 +42,23 @@ game (see `src/xenia/kernel/kinect/nui_signatures.cc`), store only hashes, never
 - Prefer behavior expressed in terms of the console or NUI interfaces over game-specific
   hacks. If a title-specific workaround is unavoidable, explain why next to it.
 
+## Compatibility list
+
+The list of tested games lives in [docs/compatibility](../docs/compatibility/README.md), not in
+the main README. To add or update a game, open a pull request that edits that page and:
+
+- test with your own copy of the game, and describe only what you observed (which screens and
+  modes work, with the emulated player or a real Kinect);
+- fill in the game title, the **publisher**, the title ID (shown in the emulator window title)
+  and how many NUI entry points XWK found (shown in the log);
+- if the publisher's trademark is not yet in the "Trademarks" section of that page, add it
+  (for example "Just Dance is a trademark of Ubisoft Entertainment"); names of companies and
+  games are used only to identify what was tested, never to suggest that they support XWK;
+- do not add images, logos, cover art, screenshots, audio, video, links to downloads or any
+  other game content.
+
+The same sourcing rules as for code apply: no information from leaked SDKs, no game files.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) messages, for example
