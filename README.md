@@ -1,6 +1,6 @@
-<p align="center"><img src="assets/icon/128.png" alt="XWK icon" width="96"></p>
+<p align="center"><img src="docs/images/banner.png" alt="XWK — Xbox 360 emulator for Kinect games"></p>
 
-<h1 align="center">XWK — Xbox 360 emulator for Kinect games</h1>
+# XWK
 
 XWK is an experimental Xbox 360 emulator focused on **Kinect games**. It is a fork of
 [Xenia Canary](https://github.com/xenia-canary/xenia-canary), which already runs a large part
