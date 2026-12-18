@@ -6,9 +6,9 @@ your own copy of each game.
 
 ## How the games were tested
 
-Unless a row says otherwise: Windows 10/11, the emulated Kinect (`--kinect=idle`) and a
-controller. The default, `--kinect=auto`, uses a connected Kinect 360 instead (see
-[docs/kinect.md](../kinect.md)).
+Windows 10/11, with a real Kinect 360 (`--kinect=auto`, the default, or `--kinect=real`) and
+with the emulated player (`--kinect=idle`) plus a controller. See
+[docs/kinect.md](../kinect.md) for the Kinect options.
 
 "NUI entry points found" is how many functions of the Kinect NUI library XWK recognized
 inside the game's executable (see [How it works](../../README.md#how-it-works)). The title ID
@@ -18,9 +18,9 @@ is shown in the emulator window title.
 
 | Game | Publisher | Title ID | NUI entry points found | Kinect | Status |
 |---|---|---|---|---|---|
-| Just Dance 2014 | Ubisoft | 555308C1 | 10/10 | Emulated | Menus and songs playable; the emulated player joins the song |
-| Just Dance 2018 | Ubisoft | 555308D7 | 10/10 | Emulated | Menus and songs playable; the emulated player joins the song |
-| Just Dance 2019 | Ubisoft | 555308D9 | 10/10 | Emulated | Menus and songs playable; the emulated player joins the song |
+| Just Dance 2014 | Ubisoft | 555308C1 | 10/10 | Real, emulated | Menus and songs playable with a real Kinect 360; the emulated player also joins the song |
+| Just Dance 2018 | Ubisoft | 555308D7 | 10/10 | Real, emulated | Menus and songs playable with a real Kinect 360; the emulated player also joins the song |
+| Just Dance 2019 | Ubisoft | 555308D9 | 10/10 | Real, emulated | Menus and songs playable with a real Kinect 360; the emulated player also joins the song |
 
 ### Notes
 
