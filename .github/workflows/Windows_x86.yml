@@ -1,7 +1,18 @@
 name: Windows (x86-64)
 
+# Manual only for now: run it from the Actions tab ("Run workflow") or with
+# `gh workflow run Windows_x86.yml`. It does not run on pushes or pull requests.
+# The build has no real Kinect support (deps/kinect is local only); the
+# emulated player works.
 on:
-  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -63,17 +74,15 @@ jobs:
           $SUBMODULES=(Select-String -CaseSensitive '(?<=path = )(?!third_party\/xbyak_aarch64).+' .gitmodules).Matches.Value
           git submodule update --init --depth=1 -j $env:NUMBER_OF_PROCESSORS $SUBMODULES
 
-      # Only pushes save the cache, so pull requests reuse that of the branch
-      # they target instead of filling the repository's cache quota.
       - name: Set up sccache
         uses: hendrikmuhs/ccache-action@v1.2.27
         with:
           variant: sccache
           key: ${{ runner.os }}-msvc
           max-size: 2G
-          save: ${{ github.event_name == 'push' }}
+          save: true
 
-      - name: Build Xenia
+      - name: Build XWK
         run: >-
           python xenia-build.py build --config=Release --target=xenia-app
           --cmake-define CMAKE_C_COMPILER_LAUNCHER=sccache
@@ -87,14 +96,14 @@ jobs:
             exit 1
           }
           $path="xwk_windows.7z"
-          7z a $path .\build\bin\Windows\Release\xwk.exe LICENSE -mx9 -bb3
+          7z a $path .\build\bin\Windows\Release\xwk.exe LICENSE THIRD_PARTY.md -mx9 -bb3
           if ((Get-Item "$path").Length -le 100000) {
             echo "::error:: Archive is too small."
             exit 1
           }
           echo "path=$path" >> $env:GITHUB_OUTPUT
 
-      - name: Upload Xenia Canary artifact
+      - name: Upload XWK artifact
         if: ${{ steps.prepare_artifacts.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
