@@ -28,7 +28,7 @@
 
 DEFINE_bool(
     vulkan_log_debug_messages, true,
-    "Write Vulkan VK_EXT_debug_utils messages to the Xenia log, as opposed to "
+    "Write Vulkan VK_EXT_debug_utils messages to the XWK log, as opposed to "
     "the OS debug output.",
     "Vulkan");
 

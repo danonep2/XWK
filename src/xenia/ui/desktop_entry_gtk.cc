@@ -28,13 +28,13 @@
 
 DEFINE_bool(desktop_entry, true,
             "Write a hidden .desktop file and icon to the user's data folder, "
-            "so desktops such as GNOME show Xenia's icon for its window.",
+            "so desktops such as GNOME show XWK's icon for its window.",
             "General");
 
 namespace xe {
 namespace ui {
 
-constexpr std::string_view kWindowClass = "xenia_canary";
+constexpr std::string_view kWindowClass = "xwk";
 
 // Shell-quotes an Exec argument and doubles the % and \ escape characters.
 static std::string QuoteExecArgument(const std::string& argument) {

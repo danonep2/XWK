@@ -31,7 +31,9 @@ DEFINE_uint32(
     "Config");
 
 namespace config {
-std::string config_name = "xenia-canary.config.toml";
+std::string config_name = "xwk.config.toml";
+// Name used before XWK had its own; read once and renamed to config_name.
+constexpr std::string_view kLegacyConfigName = "xenia-canary.config.toml";
 std::filesystem::path config_folder;
 std::filesystem::path config_path;
 std::string game_config_suffix = ".config.toml";
@@ -295,6 +297,14 @@ void SetupConfig(const std::filesystem::path& config_folder) {
   // let's also load the default config
   if (!config_folder.empty()) {
     config_path = config_folder / config_name;
+    const auto legacy_config_path = config_folder / kLegacyConfigName;
+    std::error_code ec;
+    if (!std::filesystem::exists(config_path, ec) &&
+        std::filesystem::exists(legacy_config_path, ec)) {
+      // Same folder, so this is XWK's own older config (portable mode or the
+      // XWK storage folder), never a Xenia Canary install's.
+      std::filesystem::rename(legacy_config_path, config_path, ec);
+    }
     if (std::filesystem::exists(config_path)) {
       ReadConfig(config_path, true);
     }

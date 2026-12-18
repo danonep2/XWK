@@ -1,4 +1,4 @@
-# src/xenia/app/CMakeLists.txt - Main xenia_canary executable.
+# src/xenia/app/CMakeLists.txt - Main XWK executable (xwk).
 
 if(WIN32)
   add_executable(xenia-app WIN32)
@@ -6,7 +6,7 @@ else()
   add_executable(xenia-app)
 endif()
 
-set_target_properties(xenia-app PROPERTIES OUTPUT_NAME "xenia_canary")
+set_target_properties(xenia-app PROPERTIES OUTPUT_NAME "xwk")
 
 # Main source
 target_sources(xenia-app PRIVATE

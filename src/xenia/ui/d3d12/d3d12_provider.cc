@@ -17,6 +17,7 @@
 #include "xenia/ui/d3d12/d3d12_immediate_drawer.h"
 #include "xenia/ui/d3d12/d3d12_presenter.h"
 #include "xenia/ui/d3d12/d3d12_util.h"
+#include "xenia/base/project_urls.h"
 DEFINE_bool(d3d12_debug, false, "Enable Direct3D 12 and DXGI debug layer.",
             "D3D12");
 DEFINE_bool(d3d12_break_on_error, false,
@@ -70,8 +71,7 @@ std::unique_ptr<D3D12Provider> D3D12Provider::Create() {
         "Ensure that you have the latest drivers for your GPU and it supports "
         "Direct3D 12 with the feature level of at least 11_0.\n"
         "\n"
-        "See https://xenia.jp/faq/ for more information and a list of "
-        "supported GPUs.");
+        "See " XWK_REQUIREMENTS_URL " for the system requirements.");
     return nullptr;
   }
 

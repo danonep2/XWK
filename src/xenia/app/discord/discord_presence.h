@@ -17,7 +17,8 @@ namespace discord {
 
 class DiscordPresence {
  public:
-  static void Initialize();
+  // app_id: the Discord application to report as (must not be empty).
+  static void Initialize(const std::string& app_id);
   static void NotPlaying();
   static void PlayingTitle(const std::string_view game_title);
   static void Shutdown();

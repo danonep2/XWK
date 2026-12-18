@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon/128.png" alt="XWK icon" width="96"></p>
+
 <h1 align="center">XWK — Xbox 360 emulator for Kinect games</h1>
 
 XWK is an experimental Xbox 360 emulator focused on **Kinect games**. It is a fork of
@@ -51,11 +53,13 @@ Xenia Canary).
 ## Running
 
 ```powershell
-.\build\bin\Windows\Release\xenia_canary.exe "path\to\game.iso"
+.\build\bin\Windows\Release\xwk.exe "path\to\game.iso"
 ```
 
-The executable keeps Xenia Canary's name (`xenia_canary.exe`) for now, so the inherited build
-scripts keep working.
+Settings are stored in `xwk.config.toml`. In portable mode (a
+`portable.txt` file next to the executable, as in a build folder) settings, profiles and saves
+stay next to the executable; otherwise they go to `Documents\XWK`. Discord rich presence is off
+by default.
 
 Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK options:
 

@@ -66,6 +66,8 @@
 #include "xenia/vfs/devices/xcontent_container_device.h"
 #include "xenia/vfs/virtual_file_system.h"
 
+#include "xenia/base/project_urls.h"
+
 #if XE_ARCH_AMD64
 #include "xenia/cpu/backend/x64/x64_backend.h"
 #elif XE_ARCH_ARM64
@@ -92,7 +94,7 @@ DEFINE_bool(allow_game_relative_writes, false,
 DECLARE_bool(allow_plugins);
 
 DEFINE_int32(priority_class, 0,
-             "Forces Xenia to use different process priority than default one. "
+             "Forces XWK to use different process priority than default one. "
              "It might affect performance and cause unexpected bugs. Possible "
              "values: 0 - Normal, 1 - Above normal, 2 - High",
              "General");
@@ -153,16 +155,15 @@ Emulator::Emulator(const std::filesystem::path& command_line,
   if (!(persistent_flags & EmulatorFlagDisclaimerAcknowledged)) {
     if ((MessageBoxW(
              nullptr,
-             L"DISCLAIMER: Xenia is not for enabling illegal activity, and "
-             "support is unavailable for illegally obtained software.\n\n"
+             L"DISCLAIMER: XWK is not for enabling illegal activity, and "
+             "support is unavailable for illegally obtained software. Use "
+             "your own copy of each game.\n\n"
              "Please respect this policy as no further reminders will be "
-             "given.\n\nThe quickstart guide explains how to use digital or "
-             "physical games from your Xbox 360 console.\n\nWould you like "
-             "to open it?",
-             L"Xenia", MB_YESNO | MB_ICONQUESTION) == IDYES)) {
-      LaunchWebBrowser(
-          "https://github.com/xenia-canary/xenia-canary/wiki/"
-          "Quickstart#how-to-rip-games");
+             "given.\n\nThe XWK documentation explains the requirements and "
+             "how to run games and the Kinect.\n\nWould you like to open "
+             "it?",
+             L"XWK", MB_YESNO | MB_ICONQUESTION) == IDYES)) {
+      LaunchWebBrowser(XWK_README_URL);
     }
     SetPersistentEmulatorFlags(persistent_flags |
                                EmulatorFlagDisclaimerAcknowledged);

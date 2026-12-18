@@ -38,6 +38,7 @@
 #include "xenia/cpu/processor.h"
 #include "xenia/cpu/symbol.h"
 #include "xenia/cpu/thread_state.h"
+#include "xenia/base/project_urls.h"
 
 DEFINE_bool(debugprint_trap_log, false,
             "Log debugprint traps to the active debugger", "CPU");
@@ -94,8 +95,8 @@ X64Emitter::X64Emitter(X64Backend* backend, XbyakAllocator* allocator)
       allocator_(allocator) {
   if (!cpu_.has(Xbyak::util::Cpu::tAVX)) {
     xe::FatalError(
-        "Your CPU does not support AVX, which is required by Xenia. See the "
-        "FAQ for system requirements at https://xenia.jp");
+        "Your CPU does not support AVX, which is required by XWK. See the "
+        "system requirements at " XWK_REQUIREMENTS_URL);
     return;
   }
 

@@ -130,7 +130,7 @@ jobs:
       - name: Prepare AppImage
         id: prepare_artifacts
         run: |-
-          binary=build/bin/Linux/Release/xenia_canary
+          binary=build/bin/Linux/Release/xwk
           if [ $(stat -c%s $binary) -le 100000 ]; then
             echo "::error::Binary is too small."
             exit 1
@@ -145,24 +145,24 @@ jobs:
           fi
 
           # Set up AppDir structure
-          APPDIR=artifacts/xenia_canary
+          APPDIR=artifacts/xwk
           mkdir -p ${APPDIR}/usr/bin
           # Install icons
           for size in 16 32 48 64 128 256 512 1024; do
             mkdir -p ${APPDIR}/usr/share/icons/hicolor/${size}x${size}/apps
-            cp assets/icon/${size}.png ${APPDIR}/usr/share/icons/hicolor/${size}x${size}/apps/xenia_canary.png
+            cp assets/icon/${size}.png ${APPDIR}/usr/share/icons/hicolor/${size}x${size}/apps/xwk.png
           done
 
           # Copy any extra runtime data directories alongside the binary
           find build/bin/Linux/Release -maxdepth 1 -type d ! -name Release -exec cp -r {} ${APPDIR}/usr/bin/ \;
 
-          artifact=xenia_canary_linux.AppImage
+          artifact=xwk_linux.AppImage
           export LDAI_OUTPUT=$artifact
 
           # Build AppImage with linuxdeploy (requires absolute paths)
           linuxdeploy --appdir $APPDIR \
             --executable $binary \
-            --desktop-file ${GITHUB_WORKSPACE}/assets/xenia_canary.desktop \
+            --desktop-file ${GITHUB_WORKSPACE}/assets/xwk.desktop \
             --icon-file ${GITHUB_WORKSPACE}/assets/icon/256.png \
             --output appimage
 

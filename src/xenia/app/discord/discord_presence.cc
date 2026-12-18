@@ -22,14 +22,14 @@ void HandleDiscordJoinGame(const char* joinSecret) {}
 void HandleDiscordJoinRequest(const DiscordUser* request) {}
 void HandleDiscordSpectateGame(const char* spectateSecret) {}
 
-void DiscordPresence::Initialize() {
+void DiscordPresence::Initialize(const std::string& app_id) {
   DiscordEventHandlers handlers = {};
   handlers.ready = &HandleDiscordReady;
   handlers.errored = &HandleDiscordError;
   handlers.joinGame = &HandleDiscordJoinGame;
   handlers.joinRequest = &HandleDiscordJoinRequest;
   handlers.spectateGame = &HandleDiscordSpectateGame;
-  Discord_Initialize("1193272084797849762", &handlers, 0, "");
+  Discord_Initialize(app_id.c_str(), &handlers, 0, "");
 }
 
 void DiscordPresence::NotPlaying() {
@@ -37,7 +37,7 @@ void DiscordPresence::NotPlaying() {
   discordPresence.state = "Idle";
   discordPresence.details = "Standby";
   discordPresence.largeImageKey = "app";
-  discordPresence.largeImageText = "Xenia Canary - Experimental Testing branch";
+  discordPresence.largeImageText = "XWK - Xbox 360 emulator for Kinect games";
   discordPresence.startTimestamp = time(nullptr);
   discordPresence.instance = 1;
   Discord_UpdatePresence(&discordPresence);
@@ -52,7 +52,7 @@ void DiscordPresence::PlayingTitle(const std::string_view game_title) {
   // discordPresence.smallImageKey = "app";
   // discordPresence.largeImageKey = "state_ingame";
   discordPresence.largeImageKey = "app";
-  discordPresence.largeImageText = "Xenia Canary - Experimental Testing branch";
+  discordPresence.largeImageText = "XWK - Xbox 360 emulator for Kinect games";
   discordPresence.startTimestamp = time(nullptr);
   discordPresence.instance = 1;
   Discord_UpdatePresence(&discordPresence);

@@ -71,6 +71,8 @@
 #include "xenia/hid/xinput/xinput_hid.h"
 #endif  // XE_PLATFORM_WIN32
 
+#include "xenia/base/project_urls.h"
+
 #if XE_PLATFORM_WIN32
 #include "xenia/base/main_win.h"
 #endif  // XE_PLATFORM_WIN32
@@ -131,17 +133,29 @@ DEFINE_transient_path(target, "",
                       "General");
 #ifndef XE_PLATFORM_WIN32
 DEFINE_transient_bool(portable, false,
-                      "Specifies if Xenia should run in portable mode.",
+                      "Specifies if XWK should run in portable mode.",
                       "General");
 #else
 DEFINE_transient_bool(portable, true,
-                      "Specifies if Xenia should run in portable mode.",
+                      "Specifies if XWK should run in portable mode.",
                       "General");
 #endif
 
 DECLARE_bool(debug);
 
-DEFINE_bool(discord, true, "Enable Discord rich presence", "General");
+// XWK has no Discord application of its own yet, so rich presence stays off
+// unless an application ID is set in discord_app_id.
+DEFINE_bool(discord, false,
+            "Enable Discord rich presence (needs discord_app_id)",
+            "General");
+DEFINE_string(discord_app_id, "",
+              "Discord application ID used for rich presence (empty: off)",
+              "General");
+
+// Rich presence needs an application ID; without one it stays off.
+static bool DiscordEnabled() {
+  return cvars::discord && !cvars::discord_app_id.empty();
+}
 
 DECLARE_int32(window_size_x);
 DECLARE_int32(window_size_y);
@@ -444,8 +458,7 @@ std::unique_ptr<gpu::GraphicsSystem> EmulatorApp::CreateGraphicsSystem() {
         "Also, ensure that you have the latest driver installed for your GPU.\n"
         "\n"
 #endif  // XE_PLATFORM_ANDROID
-        "See https://xenia.jp/faq/ for more information and the system "
-        "requirements.");
+        "See " XWK_REQUIREMENTS_URL " for the system requirements.");
   }
   return gpu_implementation;
 }
@@ -507,7 +520,7 @@ bool EmulatorApp::OnInitialize() {
 #if XE_PLATFORM_ANDROID
       // TODO(Triang3l): Point to the app's external storage "files" directory.
 #else
-      storage_root = storage_root / "Xenia";
+      storage_root = storage_root / "XWK";
 #endif
     }
   }
@@ -573,8 +586,8 @@ bool EmulatorApp::OnInitialize() {
   xe::LogWin32StartupStatus();
 #endif  // XE_PLATFORM_WIN32
 
-  if (cvars::discord) {
-    discord::DiscordPresence::Initialize();
+  if (DiscordEnabled()) {
+    discord::DiscordPresence::Initialize(cvars::discord_app_id);
     discord::DiscordPresence::NotPlaying();
   }
 
@@ -603,7 +616,7 @@ bool EmulatorApp::OnInitialize() {
 void EmulatorApp::OnDestroy() {
   ShutdownEmulatorThreadFromUIThread();
 
-  if (cvars::discord) {
+  if (DiscordEnabled()) {
     discord::DiscordPresence::Shutdown();
   }
 
@@ -755,7 +768,7 @@ void EmulatorApp::EmulatorThread() {
   }
 
   emulator_->on_launch.AddListener([&](auto title_id, const auto& game_title) {
-    if (cvars::discord) {
+    if (DiscordEnabled()) {
       discord::DiscordPresence::PlayingTitle(
           game_title.empty() ? "Unknown Title" : std::string(game_title));
     }
@@ -775,7 +788,7 @@ void EmulatorApp::EmulatorThread() {
   });
 
   emulator_->on_terminate.AddListener([]() {
-    if (cvars::discord) {
+    if (DiscordEnabled()) {
       discord::DiscordPresence::NotPlaying();
     }
   });

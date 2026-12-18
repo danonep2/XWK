@@ -8,6 +8,7 @@
  */
 
 #include "xenia/base/platform_win.h"
+#include "xenia/base/project_urls.h"
 
 #include <cstdlib>
 
@@ -22,9 +23,8 @@ class StartupCpuFeatureCheck {
     const char* error_message = nullptr;
     if (!cpu.has(Xbyak::util::Cpu::tAVX)) {
       error_message =
-          "Your CPU does not support AVX, which is required by Xenia. See "
-          "the "
-          "FAQ for system requirements at https://xenia.jp";
+          "Your CPU does not support AVX, which is required by XWK. See "
+          "the system requirements at " XWK_REQUIREMENTS_URL;
     }
     if (error_message == nullptr) {
       return;

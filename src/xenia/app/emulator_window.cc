@@ -32,6 +32,7 @@
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 #include "xenia/base/profiling.h"
+#include "xenia/base/project_urls.h"
 #include "xenia/base/system.h"
 #include "xenia/base/threading.h"
 #include "xenia/cpu/processor.h"
@@ -137,7 +138,7 @@ DEFINE_uint32(
     "but may be reduced on resolutions like 4K or 8K in case the performance "
     "impact of multiple FSR upsampling passes is too high, or if softer edges "
     "are desired.\n"
-    "The default value is the maximum internally supported by Xenia.",
+    "The default value is the maximum internally supported by XWK.",
     "Display");
 DEFINE_double(
     postprocess_ffx_fsr_sharpness_reduction,
@@ -164,7 +165,7 @@ DEFINE_int32(recent_titles_entry_amount, 10,
              "General");
 DEFINE_bool(disable_doubleclick_fullscreen, false,
             "Allows the user to disable the behavior where a fast double-click "
-            "causes Xenia to enter fullscreen mode.",
+            "causes XWK to enter fullscreen mode.",
             "General");
 
 namespace xe {
@@ -179,7 +180,7 @@ using namespace xe::hid;
 using namespace xe::gpu;
 
 constexpr std::string_view kRecentlyPlayedTitlesFilename = "recent.toml";
-constexpr std::string_view kBaseTitle = "Xenia-canary";
+constexpr std::string_view kBaseTitle = "XWK";
 
 EmulatorWindow::EmulatorWindow(Emulator* emulator,
                                ui::WindowedAppContext& app_context,
@@ -975,12 +976,15 @@ bool EmulatorWindow::Initialize() {
   auto help_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Help");
   {
     help_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "FA&Q...", "F1",
+        MenuItem::Create(MenuItem::Type::kString, "&Documentation...", "F1",
                          std::bind(&EmulatorWindow::ShowFAQ, this)));
     help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
     help_menu->AddChild(
         MenuItem::Create(MenuItem::Type::kString, "Game &compatibility...",
                          std::bind(&EmulatorWindow::ShowCompatibility, this)));
+    help_menu->AddChild(MenuItem::Create(
+        MenuItem::Type::kString, "Report a &bug...",
+        []() { LaunchWebBrowser(XWK_ISSUES_URL); }));
     help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
     help_menu->AddChild(MenuItem::Create(
         MenuItem::Type::kString, "Build commit on GitHub...", "F2",
@@ -988,13 +992,13 @@ bool EmulatorWindow::Initialize() {
     help_menu->AddChild(MenuItem::Create(
         MenuItem::Type::kString, "Recent changes on GitHub...", []() {
           LaunchWebBrowser(
-              "https://github.com/xenia-canary/xenia-canary/"
-              "compare/" XE_BUILD_COMMIT "..." XE_BUILD_BRANCH);
+              XWK_REPOSITORY_URL "/compare/" XE_BUILD_COMMIT
+                                 "..." XE_BUILD_BRANCH);
         }));
     help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
     help_menu->AddChild(MenuItem::Create(
         MenuItem::Type::kString, "&About...",
-        []() { LaunchWebBrowser("https://xenia.jp/about/"); }));
+        []() { LaunchWebBrowser(XWK_REPOSITORY_URL); }));
   }
   main_menu->AddChild(std::move(help_menu));
 
@@ -1699,8 +1703,8 @@ void EmulatorWindow::CpuTimeScalarSetDouble() {
 
 void EmulatorWindow::CpuBreakIntoDebugger() {
   if (!cvars::debug) {
-    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), "Xenia Debugger",
-                                        "Xenia must be launched with the "
+    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), "XWK Debugger",
+                                        "XWK must be launched with the "
                                         "--debug flag in order to enable "
                                         "debugging.");
     return;
@@ -1859,30 +1863,18 @@ void EmulatorWindow::ToggleControllerVibration() {
 }
 
 void EmulatorWindow::ShowCompatibility() {
-  const std::string_view base_url =
-      "https://github.com/xenia-canary/game-compatibility/issues";
-  std::string url;
-  // Avoid searching for a title ID of "00000000".
-  uint32_t title_id = emulator_->title_id();
-  if (!title_id) {
-    url = base_url;
-  } else {
-    url = fmt::format("{}?q=is%3Aissue+is%3Aopen+{:08X}", base_url, title_id);
-  }
-  LaunchWebBrowser(url);
+  LaunchWebBrowser(XWK_COMPATIBILITY_URL);
 }
 
-void EmulatorWindow::ShowFAQ() {
-  LaunchWebBrowser("https://github.com/xenia-canary/xenia-canary/wiki/FAQ");
-}
+void EmulatorWindow::ShowFAQ() { LaunchWebBrowser(XWK_README_URL); }
 
 void EmulatorWindow::ShowBuildCommit() {
 #ifdef XE_BUILD_IS_PR
   LaunchWebBrowser(
-      "https://github.com/xenia-canary/xenia-canary/pull/" XE_BUILD_PR_NUMBER);
+      XWK_REPOSITORY_URL "/pull/" XE_BUILD_PR_NUMBER);
 #else
   LaunchWebBrowser(
-      "https://github.com/xenia-canary/xenia-canary/commit/" XE_BUILD_COMMIT);
+      XWK_REPOSITORY_URL "/commit/" XE_BUILD_COMMIT);
 #endif
 }
 
@@ -2442,7 +2434,7 @@ xe::X_STATUS EmulatorWindow::RunTitle(
         xe::SimpleMessageBoxType::Error,
         fmt::format(
             "Unsupported format!\n"
-            "Xenia does not support running software in an archived format."));
+            "XWK does not support running software in an archived format."));
 
     return X_STATUS_UNSUCCESSFUL;
   }

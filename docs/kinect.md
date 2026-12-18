@@ -16,7 +16,7 @@ the `[Kinect]` section of the configuration file.
 Example:
 
 ```powershell
-.\build\bin\Windows\Release\xenia_canary.exe --kinect=auto "path\to\game.iso"
+.\build\bin\Windows\Release\xwk.exe --kinect=auto "path\to\game.iso"
 ```
 
 ## Checking the sensor and framing the play area
