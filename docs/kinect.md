@@ -9,6 +9,7 @@ the `[Kinect]` section of the configuration file.
 |---|---|---|
 | `kinect` | `auto` (default), `real`, `idle`, `empty`, `off` | `auto`: the Kinect 360 if one is connected, otherwise the emulated player. `real`: a Kinect 360 on USB (same fallback when none can be opened). `idle`: one player standing still in front of the sensor, so Kinect-only screens can be passed with a controller. `empty`: sensor ready, nobody in view. `off`: no Kinect (the game's own NUI code runs). |
 | `kinect_check` | `false` (default), `true` | Open **Kinect > Check Kinect** when XWK starts. |
+| `kinect_mirror` | `true` (default), `false` | Mirrors the Kinect 360 camera images (color, depth, silhouettes) left to right, as the games expect. |
 | `kinect_motion` | empty, `wave` | Debug: `wave` makes the emulated player swing both arms once per second (useful to check that a game scores from the skeleton). |
 | `kinect_dump_image` | file path | Debug: writes the loaded game image to a file. It is game content: never share it. |
 

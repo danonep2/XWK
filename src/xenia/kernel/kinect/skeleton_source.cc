@@ -28,6 +28,11 @@ DEFINE_string(kinect_motion, "",
               "Debug: movement of the emulated player. 'wave' swings both "
               "arms up and down once per second.",
               "Kinect");
+DEFINE_bool(kinect_mirror, true,
+            "Mirror the Kinect 360 camera images left to right before games "
+            "get them (games expect a mirror view: the player's right hand on "
+            "the right of the image).",
+            "Kinect");
 
 namespace xe {
 namespace kernel {
@@ -211,6 +216,27 @@ namespace {
 
 // A Kinect 360 on USB: the tracker thread estimates one person's pose from
 // the color image and the registered depth (see src/xenia/kinect_real).
+// libfreenect gives the camera's own view; the console hands games a mirror
+// view. Flips every row of the color, depth and player images.
+void Mirror(SensorImages& images) {
+  const uint32_t w = kImageWidth;
+  for (uint32_t y = 0; y < kImageHeight; y++) {
+    if (images.rgb.size() >= (y + 1) * w * 3) {
+      uint8_t* row = &images.rgb[y * w * 3];
+      for (uint32_t x = 0; x < w / 2; x++) {
+        std::swap_ranges(row + x * 3, row + x * 3 + 3, row + (w - 1 - x) * 3);
+      }
+    }
+    if (images.depth.size() >= (y + 1) * w) {
+      std::reverse(images.depth.begin() + y * w, images.depth.begin() + (y + 1) * w);
+    }
+    if (images.player.size() >= (y + 1) * w) {
+      std::reverse(images.player.begin() + y * w,
+                   images.player.begin() + (y + 1) * w);
+    }
+  }
+}
+
 class RealSource : public SkeletonSource {
  public:
   explicit RealSource(std::unique_ptr<kinect_real::Tracker> tracker)
@@ -261,6 +287,7 @@ class RealSource : public SkeletonSource {
       out->rgb = images->rgb;
       out->depth = images->depth;
       out->player = images->player;
+      if (cvars::kinect_mirror) Mirror(*out);
       images_ = std::move(out);
     }
     return images_;
@@ -268,6 +295,7 @@ class RealSource : public SkeletonSource {
 
   void ToImage(const Joint& joint, float& u, float& v) const override {
     kinect_real::CameraToPixel({joint.x, joint.y, joint.z}, u, v);
+    if (cvars::kinect_mirror) u = float(kImageWidth - 1) - u;
   }
 
   bool is_real() const override { return true; }
