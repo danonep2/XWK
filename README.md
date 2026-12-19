@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.gif" alt="XWK — Xbox 360 emulator for Kinect games"></p>
+<p align="center"><img src="https://randomsource.dnp2.com/danonep2/xwk" alt="XWK — Xbox 360 emulator for Kinect games"></p>
 
 # XWK
 
