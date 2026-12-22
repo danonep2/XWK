@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/title_info_ui.h"
 
+#include "xenia/base/i18n.h"
+
 #include "xenia/emulator.h"
 #include "xenia/kernel/xam/ui/game_achievements_ui.h"
 
@@ -26,8 +28,9 @@ TitleListUI::TitleListUI(xe::ui::ImGuiDrawer* imgui_drawer,
       drawing_position_(drawing_position),
       profile_(profile),
       profile_manager_(kernel_state()->xam_state()->profile_manager()),
-      dialog_name_(
-          fmt::format("{}'s Games List###{}", profile->name(), GetWindowId())) {
+      dialog_name_(fmt::format("{}###{}",
+                               TrFormat("{}'s Games List", profile->name()),
+                               GetWindowId())) {
   LoadProfileTitleList(imgui_drawer, profile);
 }
 
@@ -76,11 +79,11 @@ void TitleListUI::DrawTitleEntry(ImGuiIO& io, TitleInfo& entry) {
   ImGui::TextUnformatted(xe::to_utf8(entry.title_name).c_str());
   ImGui::PopFont();
 
-  ImGui::TextUnformatted(
-      fmt::format("{}/{} Achievements unlocked ({} Gamerscore)",
-                  entry.unlocked_achievements_count, entry.achievements_count,
-                  entry.title_earned_gamerscore)
-          .c_str());
+  ImGui::TextUnformatted(TrFormat("{}/{} Achievements unlocked ({} Gamerscore)",
+                                  entry.unlocked_achievements_count,
+                                  entry.achievements_count,
+                                  entry.title_earned_gamerscore)
+                             .c_str());
 
   ImGui::SetCursorPosY(start_position.y + xe::ui::default_image_icon_size.y -
                        ImGui::GetTextLineHeight());
@@ -90,11 +93,11 @@ void TitleListUI::DrawTitleEntry(ImGuiIO& io, TitleInfo& entry) {
         std::chrono::system_clock::time_point(
             entry.last_played.time_since_epoch()));
 
-    ImGui::TextUnformatted(fmt::format("Last played: {:%Y-%m-%d %H:%M}",
-                                       *std::localtime(&time_date))
-                               .c_str());
+    ImGui::TextUnformatted(
+        TrFormat("Last played: {:%Y-%m-%d %H:%M}", *std::localtime(&time_date))
+            .c_str());
   } else {
-    ImGui::TextUnformatted("Last played: Unknown");
+    ImGui::TextUnformatted(Tr("Last played: Unknown"));
   }
   ImGui::TableNextColumn();
 
@@ -126,17 +129,17 @@ void TitleListUI::DrawTitleEntry(ImGuiIO& io, TitleInfo& entry) {
     const auto tu_path = profile_manager_->GetProfileContentPath(
         0, entry.id, XContentType::kInstaller);
 
-    if (ImGui::MenuItem("Open savefile directory", nullptr, nullptr,
+    if (ImGui::MenuItem(Tr("Open savefile directory"), nullptr, nullptr,
                         std::filesystem::exists(savefile_path))) {
       std::thread path_open(LaunchFileExplorer, savefile_path);
       path_open.detach();
     }
-    if (ImGui::MenuItem("Open DLC directory", nullptr, nullptr,
+    if (ImGui::MenuItem(Tr("Open DLC directory"), nullptr, nullptr,
                         std::filesystem::exists(dlc_path))) {
       std::thread path_open(LaunchFileExplorer, dlc_path);
       path_open.detach();
     }
-    if (ImGui::MenuItem("Open Title Update directory", nullptr, nullptr,
+    if (ImGui::MenuItem(Tr("Open Title Update directory"), nullptr, nullptr,
                         std::filesystem::exists(tu_path))) {
       std::thread path_open(LaunchFileExplorer, tu_path);
       path_open.detach();
@@ -150,7 +153,7 @@ void TitleListUI::DrawTitleEntry(ImGuiIO& io, TitleInfo& entry) {
         kernel_state()->xam_state()->user_tracker()->GetUserTitleInfo(
             profile_->xuid(), entry.id);
 
-    if (ImGui::MenuItem("Refresh title stats", nullptr, nullptr, true)) {
+    if (ImGui::MenuItem(Tr("Refresh title stats"), nullptr, nullptr, true)) {
       kernel_state()->xam_state()->user_tracker()->RefreshTitleSummary(
           profile_->xuid(), entry.id);
 
@@ -160,18 +163,16 @@ void TitleListUI::DrawTitleEntry(ImGuiIO& io, TitleInfo& entry) {
     }
 
     if (title_info) {
-      if (ImGui::BeginMenu("Delete title")) {
+      if (ImGui::BeginMenu(Tr("Delete title"))) {
         if (entry.unlocked_achievements_count != 0) {
           ImGui::BeginTooltip();
           ImGui::TextUnformatted(
-              fmt::format(
-                  "This will erase all unlocked achievements and potentially "
-                  "erase progress for this title. Are you sure?")
-                  .c_str());
+              Tr("This will erase all unlocked achievements and potentially "
+                 "erase progress for this title. Are you sure?"));
           ImGui::EndTooltip();
         }
 
-        if (ImGui::MenuItem("Yes, delete it!")) {
+        if (ImGui::MenuItem(Tr("Yes, delete it!"))) {
           kernel_state()
               ->xam_state()
               ->user_tracker()
@@ -208,7 +209,7 @@ void TitleListUI::OnDraw(ImGuiIO& io) {
 
   if (!info_.empty()) {
     if (info_.size() > 10) {
-      ImGui::Text("Search: ");
+      ImGui::TextUnformatted(Tr("Search: "));
       ImGui::SameLine();
       ImGui::InputText("##Search", title_name_filter_, title_name_filter_size);
       ImGui::Separator();
@@ -233,7 +234,7 @@ void TitleListUI::OnDraw(ImGuiIO& io) {
     }
   } else {
     // Align text to the center
-    std::string no_entries_message = "There are no titles, so far.";
+    std::string no_entries_message = Tr("There are no titles, so far.");
 
     ImGui::PushFont(nullptr, imgui_drawer()->GetTitleFontSize());
     float windowWidth = ImGui::GetContentRegionAvail().x;

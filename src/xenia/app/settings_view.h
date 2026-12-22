@@ -161,7 +161,9 @@ class SettingsView {
   Row BytesRow(std::string label, std::array<uint8_t, kSize>& bytes);
 
   PageContent& page(Page page) { return pages_[size_t(page)]; }
+  // Again when the language changes.
   void BuildPages();
+  void TranslatePages();
   void BuildGeneral();
   void BuildKinect();
   void BuildGraphics();

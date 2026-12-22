@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/signin_ui.h"
 
+#include "xenia/base/i18n.h"
+
 namespace xe {
 namespace kernel {
 namespace xam {
@@ -21,7 +23,7 @@ SigninUI::SigninUI(xe::ui::ImGuiDrawer* imgui_drawer,
       profile_manager_(profile_manager),
       last_user_(last_used_slot),
       users_needed_(users_needed),
-      title_("Sign In") {}
+      title_(Tr("Sign In")) {}
 
 void SigninUI::OnDraw(ImGuiIO& io) {
   if (!has_opened_) {
@@ -129,9 +131,9 @@ void SigninUI::OnDraw(ImGuiIO& io) {
 
     ImGui::Spacing();
 
-    if (ImGui::Button("Create Profile")) {
+    if (ImGui::Button(Tr("Create Profile"))) {
       create_profile_args_.dialog_open = true;
-      ImGui::OpenPopup("Create Profile");
+      ImGui::OpenPopup(Tr("Create Profile"));
     }
     ImGui::Spacing();
 
@@ -142,7 +144,7 @@ void SigninUI::OnDraw(ImGuiIO& io) {
       }
     }
 
-    if (ImGui::Button("OK")) {
+    if (ImGui::Button(Tr("OK"))) {
       std::map<uint8_t, uint64_t> profile_map;
       for (uint32_t i = 0; i < users_needed_; i++) {
         uint8_t slot = chosen_slots_[i];
@@ -158,7 +160,7 @@ void SigninUI::OnDraw(ImGuiIO& io) {
     }
     ImGui::SameLine();
 
-    if (ImGui::Button("Cancel")) {
+    if (ImGui::Button(Tr("Cancel"))) {
       ImGui::CloseCurrentPopup();
       Close();
     }

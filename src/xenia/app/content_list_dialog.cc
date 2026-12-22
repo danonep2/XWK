@@ -10,6 +10,7 @@
 #include <filesystem>
 
 #include "xenia/app/emulator_window.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/png_utils.h"
 #include "xenia/base/system.h"
 #include "xenia/kernel/util/shim_utils.h"
@@ -114,22 +115,27 @@ void ContentListDialog::OnEntryDraw(ImGuiIO& io, const XContentType type,
 
   // Second Column
   ImGui::TableNextColumn();
-  ImGui::Text("Name: %s", xe::to_utf8(entry.name).c_str());
+  ImGui::TextUnformatted(TrFormat("Name: {}", xe::to_utf8(entry.name)).c_str());
 
   if (!entry.title_name.empty()) {
-    ImGui::Text("Title Name: %s (Title ID: %s)",
-                xe::to_utf8(entry.title_name).c_str(),
-                fmt::format("{:08X}", entry.title_id).c_str());
+    ImGui::TextUnformatted(TrFormat("Title Name: {} (Title ID: {:08X})",
+                                    xe::to_utf8(entry.title_name),
+                                    entry.title_id)
+                               .c_str());
   } else {
-    ImGui::Text("Title ID: %s", fmt::format("{:08X}", entry.title_id).c_str());
+    ImGui::TextUnformatted(
+        TrFormat("Title ID: {:08X}", entry.title_id).c_str());
   }
 
-  ImGui::Text("Content Installation Type: %s",
-              entry.is_package ? "Package" : "Directory");
-  ImGui::Text("Installation Size: %s", size_to_string(entry.size).c_str());
+  ImGui::TextUnformatted(entry.is_package
+                             ? Tr("Content Installation Type: Package")
+                             : Tr("Content Installation Type: Directory"));
+  ImGui::TextUnformatted(
+      TrFormat("Installation Size: {}", size_to_string(entry.size)).c_str());
   if (entry.is_package) {
-    ImGui::Text("Filename: %s",
-                xe::path_to_utf8(entry.path.filename()).c_str());
+    ImGui::TextUnformatted(
+        TrFormat("Filename: {}", xe::path_to_utf8(entry.path.filename()))
+            .c_str());
   }
 
   // Third Column
@@ -156,14 +162,14 @@ void ContentListDialog::OnEntryDraw(ImGuiIO& io, const XContentType type,
 
     if (isBootableType(type)) {
       ImGui::BeginDisabled(emulator_window_.emulator()->is_title_open());
-      if (ImGui::MenuItem("Start title", nullptr, nullptr, true)) {
+      if (ImGui::MenuItem(Tr("Start title"), nullptr, nullptr, true)) {
         pending_boot_ = {&entry};
       }
 
       ImGui::EndDisabled();
     }
 
-    if (ImGui::MenuItem("Open location", nullptr, nullptr, true)) {
+    if (ImGui::MenuItem(Tr("Open location"), nullptr, nullptr, true)) {
       if (entry.is_package) {
         std::thread path_open(LaunchFileExplorer, entry.path.parent_path());
         path_open.detach();
@@ -173,7 +179,7 @@ void ContentListDialog::OnEntryDraw(ImGuiIO& io, const XContentType type,
       }
     }
     if (entry.is_package) {
-      if (ImGui::MenuItem("Extract", nullptr, nullptr, true)) {
+      if (ImGui::MenuItem(Tr("Extract"), nullptr, nullptr, true)) {
         const auto path = entry.path;
         emulator_window_.window()->app_context().CallInUIThread(
             [emulator_window = &emulator_window_, path]() {
@@ -183,8 +189,8 @@ void ContentListDialog::OnEntryDraw(ImGuiIO& io, const XContentType type,
     }
 
     ImGui::BeginDisabled(emulator_window_.emulator()->is_title_open());
-    if (ImGui::BeginMenu("Delete")) {
-      if (ImGui::MenuItem("Yes, delete it!")) {
+    if (ImGui::BeginMenu(Tr("Delete"))) {
+      if (ImGui::MenuItem(Tr("Yes, delete it!"))) {
         pending_deletion_ = {type, &entry};
       }
       ImGui::EndMenu();
@@ -208,7 +214,7 @@ void ContentListDialog::OnDraw(ImGuiIO& io) {
 
   bool dialog_open = true;
   if (!ImGui::Begin(
-          "Content List", &dialog_open,
+          Tr("Content List"), &dialog_open,
           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
     ImGui::End();
     return;
@@ -216,7 +222,7 @@ void ContentListDialog::OnDraw(ImGuiIO& io) {
 
   if (ImGui::BeginTabBar("mainTab")) {
     for (const auto& [name, types] : typesToEnumerate) {
-      if (ImGui::BeginTabItem(fmt::format("{}", name).c_str())) {
+      if (ImGui::BeginTabItem(Tr(name))) {
         bool is_everything_empty = true;
         for (const auto& type : types) {
           if (enumerated_entries_.contains(type)) {
@@ -225,7 +231,7 @@ void ContentListDialog::OnDraw(ImGuiIO& io) {
           }
         }
         if (is_everything_empty) {
-          ImGui::Text("No %s available", name.c_str());
+          ImGui::TextUnformatted(TrFormat("{}: none", Tr(name)).c_str());
         }
         ImGui::EndTabItem();
       }

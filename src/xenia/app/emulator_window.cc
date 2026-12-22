@@ -26,6 +26,7 @@
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/debugging.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 #include "xenia/base/profiling.h"
@@ -386,7 +387,8 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
 
   bool dialog_open = true;
   if (!ImGui::Begin(
-          fmt::format("Installation Progress###{}", window_id_).c_str(),
+          fmt::format("{}###{}", Tr("Installation Progress"), window_id_)
+              .c_str(),
           &dialog_open,
           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize |
               ImGuiWindowFlags_HorizontalScrollbar)) {
@@ -403,8 +405,8 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
     ui::TitleIcon(entry.icon_.get());
     ImGui::TableNextColumn();
 
-    ImGui::Text("Name: %s", entry.name_.c_str());
-    ImGui::Text("Installation Path:");
+    ImGui::TextUnformatted(TrFormat("Name: {}", entry.name_).c_str());
+    ImGui::TextUnformatted(Tr("Installation Path:"));
     ImGui::SameLine();
     if (ImGui::TextLink(
             xe::path_to_utf8(entry.data_installation_path_).c_str())) {
@@ -413,13 +415,17 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
     }
 
     if (entry.content_type_ != xe::XContentType::kInvalid) {
-      ImGui::Text("Content Type: %s",
-                  XContentTypeMap.at(entry.content_type_).c_str());
+      ImGui::TextUnformatted(
+          TrFormat("Content Type: {}",
+                   Tr(XContentTypeMap.at(entry.content_type_).c_str()))
+              .c_str());
     }
 
-    std::string result = fmt::format(
-        "Status: {}", xe::Emulator::installStateStringName[static_cast<uint8_t>(
-                          entry.installation_state_)]);
+    std::string result = TrFormat(
+        "Status: {}",
+        Tr(xe::Emulator::installStateStringName[static_cast<uint8_t>(
+                                                    entry.installation_state_)]
+               .data()));
 
     if (entry.installation_state_ == xe::Emulator::InstallState::failed) {
       result += fmt::format(" - {} ({:08X})",
@@ -450,7 +456,7 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
   ImGui::Spacing();
 
   ImGui::BeginDisabled(!is_everything_installed);
-  if (ImGui::Button("Close")) {
+  if (ImGui::Button(Tr("Close"))) {
     ImGui::EndDisabled();
     Close();
     ImGui::End();
@@ -755,11 +761,11 @@ void EmulatorWindow::ExportScreenshot(const xe::ui::RawImage& image) {
   }
 
   const std::string notification_text =
-      fmt::format("Screenshot saved: {}", filename);
+      TrFormat("Screenshot saved: {}", filename);
 
   app_context_.CallInUIThread([&, notification_text]() {
-    new xe::ui::HostNotificationWindow(imgui_drawer(), "Screenshot Created!",
-                                       notification_text, 0);
+    new xe::ui::HostNotificationWindow(
+        imgui_drawer(), Tr("Screenshot Created!"), notification_text, 0);
   });
 }
 
@@ -832,14 +838,14 @@ void EmulatorWindow::FileOpen() {
   file_picker->set_mode(ui::FilePicker::Mode::kOpen);
   file_picker->set_type(ui::FilePicker::Type::kFile);
   file_picker->set_multi_selection(false);
-  file_picker->set_title("Select Content Package");
+  file_picker->set_title(Tr("Select Content Package"));
   file_picker->set_extensions({
-      {"Supported Files", "*.iso;*.xex;*.zar;*.*"},
-      {"Disc Image (*.iso)", "*.iso"},
-      {"Disc Archive (*.zar)", "*.zar"},
-      {"Xbox Executable (*.xex)", "*.xex"},
+      {Tr("Supported Files"), "*.iso;*.xex;*.zar;*.*"},
+      {Tr("Disc Image (*.iso)"), "*.iso"},
+      {Tr("Disc Archive (*.zar)"), "*.zar"},
+      {Tr("Xbox Executable (*.xex)"), "*.xex"},
       //{"Content Package (*.xcp)", "*.xcp" },
-      {"All Files (*.*)", "*.*"},
+      {Tr("All Files (*.*)"), "*.*"},
   });
   if (file_picker->Show(window_.get())) {
     auto selected_files = file_picker->selected_files();
@@ -860,8 +866,9 @@ void EmulatorWindow::FileClose() {
 void EmulatorWindow::ExitToDashboard() {
   FileClose();
 
-  new xe::ui::HostNotificationWindow(imgui_drawer(), "Title Exited",
-                                     "The title exited to the dashboard.", 0);
+  new xe::ui::HostNotificationWindow(imgui_drawer(), Tr("Title Exited"),
+                                     Tr("The title exited to the dashboard."),
+                                     0);
 }
 
 void EmulatorWindow::ClearLoaderData() {
@@ -881,9 +888,9 @@ void EmulatorWindow::InstallContent() {
   file_picker->set_mode(ui::FilePicker::Mode::kOpen);
   file_picker->set_type(ui::FilePicker::Type::kFile);
   file_picker->set_multi_selection(true);
-  file_picker->set_title("Select Content Package");
+  file_picker->set_title(Tr("Select Content Package"));
   file_picker->set_extensions({
-      {"All Files (*.*)", "*.*"},
+      {Tr("All Files (*.*)"), "*.*"},
   });
   if (file_picker->Show(window_.get())) {
     paths = file_picker->selected_files();
@@ -927,9 +934,9 @@ void EmulatorWindow::ExtractContent(const std::filesystem::path file) {
     file_picker->set_mode(ui::FilePicker::Mode::kOpen);
     file_picker->set_type(ui::FilePicker::Type::kFile);
     file_picker->set_multi_selection(true);
-    file_picker->set_title("Select Content Package");
+    file_picker->set_title(Tr("Select Content Package"));
     file_picker->set_extensions({
-        {"All Files (*.*)", "*.*"},
+        {Tr("All Files (*.*)"), "*.*"},
     });
 
     if (file_picker->Show(window_.get())) {
@@ -943,7 +950,7 @@ void EmulatorWindow::ExtractContent(const std::filesystem::path file) {
   auto save_file_picker = xe::ui::FilePicker::Create();
   save_file_picker->set_mode(ui::FilePicker::Mode::kOpen);
   save_file_picker->set_type(ui::FilePicker::Type::kDirectory);
-  save_file_picker->set_title("Select Directory to Extract");
+  save_file_picker->set_title(Tr("Select Directory to Extract"));
 
   if (save_file_picker->Show(window_.get())) {
     extract_dir = save_file_picker->selected_files().front();
@@ -986,9 +993,9 @@ void EmulatorWindow::ExtractZarchive() {
   file_picker->set_mode(ui::FilePicker::Mode::kOpen);
   file_picker->set_type(ui::FilePicker::Type::kFile);
   file_picker->set_multi_selection(true);
-  file_picker->set_title("Select Zar Package");
+  file_picker->set_title(Tr("Select Zar Package"));
   file_picker->set_extensions({
-      {"Zarchive Files (*.zar)", "*.zar"},
+      {Tr("Zarchive Files (*.zar)"), "*.zar"},
   });
 
   if (file_picker->Show(window_.get())) {
@@ -1000,7 +1007,7 @@ void EmulatorWindow::ExtractZarchive() {
   }
 
   file_picker->set_type(ui::FilePicker::Type::kDirectory);
-  file_picker->set_title("Select Directory to Extract");
+  file_picker->set_title(Tr("Select Directory to Extract"));
 
   if (file_picker->Show(window_.get())) {
     extract_dir = file_picker->selected_files().front();
@@ -1017,7 +1024,7 @@ void EmulatorWindow::ExtractZarchive() {
   }
 
   app_context_.CallInUIThread([&]() {
-    new xe::ui::HostNotificationWindow(imgui_drawer(), "Extracting...",
+    new xe::ui::HostNotificationWindow(imgui_drawer(), Tr("Extracting..."),
                                        string_util::trim(extract_overview), 0);
   });
 
@@ -1046,15 +1053,16 @@ void EmulatorWindow::ExtractZarchive() {
 
         std::filesystem::remove(abs_extract_dir, ec);
 
-        summary += fmt::format("\nFailed: {}", zarchive_file_path);
+        summary += "\n" + TrFormat("Failed: {}", zarchive_file_path);
 
         XELOGE("Failed to extract Zarchive package.", result);
       } else {
-        summary += fmt::format("\nSuccess: {}", abs_extract_dir);
+        summary += "\n" + TrFormat("Success: {}", abs_extract_dir);
       }
     }
 
-    new xe::ui::HostNotificationWindow(imgui_drawer(), "Zar Extraction Summary",
+    new xe::ui::HostNotificationWindow(imgui_drawer(),
+                                       Tr("Zar Extraction Summary"),
                                        string_util::trim(summary), 0);
   };
 
@@ -1070,7 +1078,7 @@ void EmulatorWindow::CreateZarchive() {
   file_picker->set_mode(ui::FilePicker::Mode::kOpen);
   file_picker->set_type(ui::FilePicker::Type::kDirectory);
   file_picker->set_multi_selection(true);
-  file_picker->set_title("Select Contents");
+  file_picker->set_title(Tr("Select Contents"));
 
   if (file_picker->Show(window_.get())) {
     content_dirs = file_picker->selected_files();
@@ -1087,12 +1095,12 @@ void EmulatorWindow::CreateZarchive() {
     file_picker->set_file_name(
         xe::path_to_utf8(content_dirs.front().filename()));
     file_picker->set_default_extension("zar");
-    file_picker->set_title("Zarchive File");
+    file_picker->set_title(Tr("Zarchive File"));
     file_picker->set_extensions({
-        {"Zarchive File (*.zar)", "*.zar"},
+        {Tr("Zarchive File (*.zar)"), "*.zar"},
     });
   } else {
-    file_picker->set_title("Output Directory");
+    file_picker->set_title(Tr("Output Directory"));
   }
 
   if (file_picker->Show(window_.get())) {
@@ -1125,7 +1133,7 @@ void EmulatorWindow::CreateZarchive() {
   }
 
   app_context_.CallInUIThread([&]() {
-    new xe::ui::HostNotificationWindow(imgui_drawer(), "Creating...",
+    new xe::ui::HostNotificationWindow(imgui_drawer(), Tr("Creating..."),
                                        string_util::trim(create_overview), 0);
   });
 
@@ -1147,15 +1155,16 @@ void EmulatorWindow::CreateZarchive() {
         // delete incomplete output file
         std::filesystem::remove(zarchive_file, ec);
 
-        summary += fmt::format("\nFailed: {}", abs_content_dir);
+        summary += "\n" + TrFormat("Failed: {}", abs_content_dir);
 
         XELOGE("Failed to create Zarchive package.", result);
       } else {
-        summary += fmt::format("\nSuccess: {}", zarchive_file);
+        summary += "\n" + TrFormat("Success: {}", zarchive_file);
       }
     }
 
-    new xe::ui::HostNotificationWindow(imgui_drawer(), "Zar Creation Summary",
+    new xe::ui::HostNotificationWindow(imgui_drawer(),
+                                       Tr("Zar Creation Summary"),
                                        string_util::trim(summary), 0);
   };
 
@@ -1190,10 +1199,10 @@ void EmulatorWindow::CpuTimeScalarSetDouble() {
 
 void EmulatorWindow::CpuBreakIntoDebugger() {
   if (!cvars::debug) {
-    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), "XWK Debugger",
-                                        "XWK must be launched with the "
-                                        "--debug flag in order to enable "
-                                        "debugging.");
+    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), Tr("XWK Debugger"),
+                                        Tr("XWK must be launched with the "
+                                           "--debug flag in order to enable "
+                                           "debugging."));
     return;
   }
   auto processor = emulator()->processor();
@@ -1369,17 +1378,23 @@ void EmulatorWindow::UpdateTitle() {
   }
 
   if (initializing_shader_storage_) {
-    sb.Append(" (Preloading shaders\u2026)");
+    sb.Append(" (");
+    sb.Append(Tr("Preloading shaders..."));
+    sb.Append(")");
   }
 
   patcher::Patcher* patcher = emulator()->patcher();
   if (patcher && patcher->IsAnyPatchApplied()) {
-    sb.Append(" [Patches Applied]");
+    sb.Append(" [");
+    sb.Append(Tr("Patches Applied"));
+    sb.Append("]");
   }
 
   patcher::PluginLoader* pluginloader = emulator()->plugin_loader();
   if (pluginloader && pluginloader->IsAnyPluginLoaded()) {
-    sb.Append(" [Plugins Loaded]");
+    sb.Append(" [");
+    sb.Append(Tr("Plugins Loaded"));
+    sb.Append("]");
   }
 
   window_->SetTitle(sb.to_string_view());
@@ -1564,9 +1579,9 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
         GpuClearCaches();
       }
 
-      notificationTitle = "Toggle Clear Memory Page State";
+      notificationTitle = Tr("Toggle Clear Memory Page State");
       notificationDesc =
-          cvars::clear_memory_page_state ? "Enabled" : "Disabled";
+          cvars::clear_memory_page_state ? Tr("Enabled") : Tr("Disabled");
 
       // Extra Sleep
       xe::threading::Sleep(delay);
@@ -1574,7 +1589,7 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
     case ButtonFunctions::ReadbackResolve:
       CycleReadbackResolve();
 
-      notificationTitle = "Readback Resolve Mode";
+      notificationTitle = Tr("Readback Resolve Mode");
       notificationDesc = cvars::readback_resolve;
 
       // Extra Sleep
@@ -1583,28 +1598,28 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
     case ButtonFunctions::CpuTimeScalarSetHalf:
       CpuTimeScalarSetHalf();
 
-      notificationTitle = "Time Scalar";
+      notificationTitle = Tr("Time Scalar");
       notificationDesc =
-          fmt::format("Decreased to {}", Clock::guest_time_scalar());
+          TrFormat("Decreased to {}", Clock::guest_time_scalar());
       break;
     case ButtonFunctions::CpuTimeScalarSetDouble:
       CpuTimeScalarSetDouble();
 
-      notificationTitle = "Time Scalar";
+      notificationTitle = Tr("Time Scalar");
       notificationDesc =
-          fmt::format("Increased to {}", Clock::guest_time_scalar());
+          TrFormat("Increased to {}", Clock::guest_time_scalar());
       break;
     case ButtonFunctions::CpuTimeScalarReset:
       CpuTimeScalarReset();
 
-      notificationTitle = "Time Scalar";
-      notificationDesc = fmt::format("Reset to {}", Clock::guest_time_scalar());
+      notificationTitle = Tr("Time Scalar");
+      notificationDesc = TrFormat("Reset to {}", Clock::guest_time_scalar());
       break;
     case ButtonFunctions::ClearGPUCache:
       GpuClearCaches();
 
-      notificationTitle = "Clear GPU Cache";
-      notificationDesc = "Complete";
+      notificationTitle = Tr("Clear GPU Cache");
+      notificationDesc = Tr("Complete");
 
       // Extra Sleep
       xe::threading::Sleep(delay);
@@ -1619,8 +1634,8 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
         vibration = input_sys->GetVibrationCvar();
       }
 
-      notificationTitle = "Toggle Controller Vibration";
-      notificationDesc = vibration ? "Enabled" : "Disabled";
+      notificationTitle = Tr("Toggle Controller Vibration");
+      notificationDesc = vibration ? Tr("Enabled") : Tr("Disabled");
 
       // Extra Sleep
       xe::threading::Sleep(delay);
@@ -1634,10 +1649,11 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
     case ButtonFunctions::ToggleLogging: {
       logging::ToggleLogLevel();
 
-      notificationTitle = "Toggle Logging";
+      notificationTitle = Tr("Toggle Logging");
 
       LogLevel level = static_cast<LogLevel>(logging::internal::GetLogLevel());
-      notificationDesc = level == LogLevel::Disabled ? "Disabled" : "Enabled";
+      notificationDesc =
+          level == LogLevel::Disabled ? Tr("Disabled") : Tr("Enabled");
     } break;
     case ButtonFunctions::Unknown:
     default:
@@ -1664,15 +1680,15 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
       title_name = recently_launched_titles_[selected_title_index].title_name;
     }
 
-    std::string title = fmt::format(
-        "{}: {}\n\n{}", selected_title_index + 1, title_name,
-        controller_hotkey_map.find(X_INPUT_GAMEPAD_START)->second.pretty);
+    std::string title =
+        fmt::format("{}: {}\n\n{}", selected_title_index + 1, title_name,
+                    Tr("Start = Run Selected Title"));
 
     app_context_.CallInUIThread([this, title]() {
       // Must clear dialogs to prevent stacking
       ClearDialogs();
       xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(),
-                                          "Title Selection", title);
+                                          Tr("Title Selection"), title);
     });
   }
 
@@ -1791,17 +1807,17 @@ xe::X_STATUS EmulatorWindow::RunTitle(
   bool titleExists = std::filesystem::exists(path_to_file, ec);
 
   if (path_to_file.empty() || !titleExists) {
-    std::string log_msg =
-        fmt::format("Failed to launch title path is {}.",
-                    path_to_file.empty() ? "empty" : "invalid");
+    std::string log_msg = path_to_file.empty()
+                              ? Tr("Failed to launch: the path is empty.")
+                              : Tr("Failed to launch: the path is invalid.");
 
     if (!path_to_file.empty() && !titleExists) {
-      log_msg.append(fmt::format("\nProvided Path: {}", path_to_file));
+      log_msg.append("\n" + TrFormat("Path: {}", path_to_file));
     }
 
     if (ec) {
-      log_msg.append(fmt::format("\nExtended message info: {} ({:08X})",
-                                 ec.message(), ec.value()));
+      log_msg.append(
+          "\n" + TrFormat("Details: {} ({:08X})", ec.message(), ec.value()));
     }
 
     XELOGE("{}", log_msg);
@@ -1809,7 +1825,7 @@ xe::X_STATUS EmulatorWindow::RunTitle(
     ClearDialogs();
 
     xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(),
-                                        "Title Launch Failed!", log_msg);
+                                        Tr("Title Launch Failed!"), log_msg);
 
     return X_STATUS_NO_SUCH_FILE;
   }
@@ -1833,9 +1849,8 @@ xe::X_STATUS EmulatorWindow::RunTitle(
       extension == ".tar" || extension == ".gz") {
     xe::ShowSimpleMessageBox(
         xe::SimpleMessageBoxType::Error,
-        fmt::format(
-            "Unsupported format!\n"
-            "XWK does not support running software in an archived format."));
+        Tr("Unsupported format!\n"
+           "XWK does not support running software in an archived format."));
 
     return X_STATUS_UNSUCCESSFUL;
   }
@@ -1849,9 +1864,10 @@ xe::X_STATUS EmulatorWindow::RunTitle(
   if (result) {
     XELOGE("Failed to launch target: {:08X}", result);
 
-    xe::ui::ImGuiDialog::ShowMessageBox(
-        imgui_drawer_.get(), "Title Launch Failed!",
-        "Failed to launch title.\n\nCheck xenia.log for technical details.");
+    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(),
+                                        Tr("Title Launch Failed!"),
+                                        Tr("Failed to launch title.\n\nCheck "
+                                           "xenia.log for technical details."));
 
     emulator_->file_system()->Clear();
   } else {
@@ -1894,8 +1910,9 @@ xe::X_STATUS EmulatorWindow::LaunchNextTitle() {
     XELOGE("Failed to launch {} requested by the title: {:08X}",
            xe::path_to_utf8(host_path), result);
     new xe::ui::HostNotificationWindow(
-        imgui_drawer(), "Launch Failed",
-        "The title requested another executable that could not be launched.",
+        imgui_drawer(), Tr("Launch Failed"),
+        Tr("The title requested another executable that could not be "
+           "launched."),
         0);
   }
 

@@ -26,6 +26,7 @@
 #include "xenia/base/debugging.h"
 #include "xenia/base/exception_handler.h"
 #include "xenia/base/filesystem.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/literals.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/mapped_memory.h"
@@ -897,14 +898,14 @@ X_STATUS Emulator::DataMigration(const uint64_t xuid) {
   }
 
   std::string migration_status_message =
-      fmt::format("Migration finished with {} {}.", failure_count,
-                  failure_count == 1 ? "error" : "errors");
+      TrFormat("Migration finished. Errors: {}.", failure_count);
 
   if (failure_count) {
+    migration_status_message.append(" ");
     migration_status_message.append(
-        " For more information check xenia.log file.");
+        Tr("For more information check xenia.log file."));
   }
-  new xe::ui::HostNotificationWindow(imgui_drawer_, "Migration Status",
+  new xe::ui::HostNotificationWindow(imgui_drawer_, Tr("Migration Status"),
                                      migration_status_message, 0);
   return X_STATUS_SUCCESS;
 }

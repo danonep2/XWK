@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/keyboard_ui.h"
 
+#include "xenia/base/i18n.h"
+
 #include "xenia/base/string.h"
 #include "xenia/base/string_util.h"
 
@@ -31,7 +33,7 @@ KeyboardInputDialog::KeyboardInputDialog(xe::ui::ImGuiDrawer* imgui_drawer,
     set_title(description_, "XamKeyboard");
     description_.clear();
   } else {
-    set_title("Keyboard Input", "XamKeyboard");
+    set_title(Tr("Keyboard Input"), "XamKeyboard");
   }
 
   text_buffer_.resize(max_chars_ * kMaxUtf8BytesPerUtf16Unit + 1);
@@ -89,11 +91,11 @@ void KeyboardInputDialog::DrawContextMenu() {
   const std::string_view clipboard =
       clipboard_text ? clipboard_text : std::string_view();
 
-  if (ImGui::MenuItem("Paste", nullptr, false, !clipboard.empty())) {
+  if (ImGui::MenuItem(Tr("Paste"), nullptr, false, !clipboard.empty())) {
     SetText(clipboard);
   }
 
-  if (ImGui::MenuItem("Clear", nullptr, false, text_buffer_[0] != '\0')) {
+  if (ImGui::MenuItem(Tr("Clear"), nullptr, false, text_buffer_[0] != '\0')) {
     SetText("");
   }
 
@@ -145,7 +147,7 @@ void KeyboardInputDialog::OnDraw(ImGuiIO& io) {
   DrawContextMenu();
   DrawCharacterCount(input_x + input_width);
 
-  static const std::vector<std::string> buttons = {"OK", "Cancel"};
+  const std::vector<std::string> buttons = {Tr("OK"), Tr("Cancel")};
   const int pressed = DrawButtons(buttons);
 
   if (submitted || pressed == 0) {

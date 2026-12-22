@@ -66,6 +66,9 @@ Settings are stored in `xwk.config.toml`. In portable mode (a
 stay next to the executable; otherwise they go to `Documents\XWK`. Discord rich presence is off
 by default.
 
+The interface is in English and Brazilian Portuguese (**Settings > General > Interface
+language**). Adding a language takes one file: see [docs/languages.md](docs/languages.md).
+
 Kinect options are described in [docs/kinect.md](docs/kinect.md). Other XWK options:
 
 | Option | Meaning |

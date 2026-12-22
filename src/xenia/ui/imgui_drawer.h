@@ -15,7 +15,9 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "third_party/imgui/imgui.h"
@@ -135,6 +137,8 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   // Segoe UI on Windows, the fontconfig monospace match on Linux.
   bool LoadSystemFont(ImGuiIO& io, ImFontConfig& font_config, float font_size);
   void LoadJapaneseFont(ImGuiIO& io, float font_size);
+  // XWK: adds the fonts that the language of the interface needs, once each.
+  void LoadLanguageFonts();
 
   void SetupNotificationTextures();
   void UpdateTexture(ImTextureData* texture);
@@ -206,6 +210,7 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
 
   float font_size_ = 0.0f;
   ImFont* title_font_ = nullptr;
+  std::set<std::string> language_fonts_;
 };
 
 }  // namespace ui

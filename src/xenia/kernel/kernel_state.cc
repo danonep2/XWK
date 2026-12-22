@@ -14,6 +14,7 @@
 #include "xenia/apu/audio_system.h"
 #include "xenia/apu/xma_decoder.h"
 #include "xenia/base/byte_stream.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/memory.h"
 #include "xenia/emulator.h"
@@ -759,8 +760,9 @@ X_RESULT KernelState::ApplyTitleUpdate(
       if (!GetExecutableModule()) {
         emulator_->display_window()->app_context().CallInUIThread([&]() {
           new xe::ui::HostNotificationWindow(
-              emulator_->imgui_drawer(), "Warning!",
-              "Title Update signature doesn't match. Skipping its application!",
+              emulator_->imgui_drawer(), Tr("Warning!"),
+              Tr("Title Update signature doesn't match. Skipping its "
+                 "application!"),
               0);
         });
       }
@@ -776,9 +778,10 @@ X_RESULT KernelState::ApplyTitleUpdate(
     if (!GetExecutableModule()) {
       emulator_->display_window()->app_context().CallInUIThread([&]() {
         new xe::ui::HostNotificationWindow(
-            emulator_->imgui_drawer(), "Warning!",
-            "Title Update signature doesn't match. This can cause unexpected "
-            "issues or crashes!",
+            emulator_->imgui_drawer(), Tr("Warning!"),
+            Tr("Title Update signature doesn't match. This can cause "
+               "unexpected "
+               "issues or crashes!"),
             0);
       });
     }

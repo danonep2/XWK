@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/passcode_ui.h"
 
+#include "xenia/base/i18n.h"
+
 namespace xe {
 namespace kernel {
 namespace xam {
@@ -25,11 +27,11 @@ ProfilePasscodeUI::ProfilePasscodeUI(xe::ui::ImGuiDrawer* imgui_drawer,
   std::memset(result_ptr, 0, sizeof(MESSAGEBOX_RESULT));
 
   if (title_.empty()) {
-    title_ = "Enter Pass Code";
+    title_ = Tr("Enter Pass Code");
   }
 
   if (description_.empty()) {
-    description_ = "Enter your Xbox LIVE pass code.";
+    description_ = Tr("Enter your Xbox LIVE pass code.");
   }
 }
 
@@ -74,7 +76,7 @@ void ProfilePasscodeUI::OnDraw(ImGuiIO& io) {
     ImGui::NewLine();
 
     // We write each key on close to prevent simultaneous dialogs.
-    if (ImGui::Button("Sign In")) {
+    if (ImGui::Button(Tr("Sign In"))) {
       for (uint8_t i = 0; i < passcode_length; i++) {
         result_ptr_->Passcode[i] =
             keys_map_.at(labelled_keys_[key_indexes_[i]]);
@@ -87,7 +89,7 @@ void ProfilePasscodeUI::OnDraw(ImGuiIO& io) {
 
     ImGui::SameLine();
 
-    if (ImGui::Button("Cancel")) {
+    if (ImGui::Button(Tr("Cancel"))) {
       Close();
     }
   }

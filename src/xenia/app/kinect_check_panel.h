@@ -60,7 +60,8 @@ class KinectCheckPanel {
   std::unique_ptr<kernel::kinect::SkeletonSource> source_;
   // Stopping in the background.
   std::future<void> stopping_;
-  std::string status_;
+  // In English; translated when drawn.
+  const char* status_ = "";
 
   ui::ImmediateDrawer* texture_drawer_ = nullptr;
   std::unique_ptr<ui::ImmediateTexture> camera_texture_;

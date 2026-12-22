@@ -17,6 +17,7 @@
 #include "third_party/imgui/imgui.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/math.h"
 #include "xenia/ui/imgui_dialog.h"
@@ -581,6 +582,42 @@ void ImGuiDrawer::LoadJapaneseFont(ImGuiIO& io, float font_size) {
 #endif
 }
 
+void ImGuiDrawer::LoadLanguageFonts() {
+#if XE_PLATFORM_WIN32 || XE_PLATFORM_LINUX
+  for (const std::string& name : i18n::current_language().fonts) {
+    if (!language_fonts_.insert(name).second) {
+      continue;
+    }
+#if XE_PLATFORM_WIN32
+    // A file name.
+    const std::filesystem::path path = GetWindowsFontsDir() / xe::to_path(name);
+#else
+    // A family for fontconfig.
+    FcPattern* pattern =
+        FcNameParse(reinterpret_cast<const FcChar8*>(name.c_str()));
+    const std::filesystem::path path =
+        pattern ? MatchFontconfigFont(pattern) : std::string();
+    if (pattern) {
+      FcPatternDestroy(pattern);
+    }
+#endif
+    if (!std::filesystem::exists(path) || !IsFontFileLoadable(path)) {
+      XELOGW("Unable to load the font {} of the language", name);
+      continue;
+    }
+    ImFontAtlas* const fonts = ImGui::GetIO().Fonts;
+    for (ImFont* font : {fonts->Fonts[0], title_font_}) {
+      if (font) {
+        ImFontConfig font_config = MakeCjkFontConfig();
+        font_config.DstFont = font;
+        fonts->AddFontFromFileTTF(xe::path_to_utf8(path).c_str(), font_size_,
+                                  &font_config);
+      }
+    }
+  }
+#endif
+}
+
 void ImGuiDrawer::InitializeFonts(const float font_size) {
   auto& io = ImGui::GetIO();
 
@@ -774,6 +811,8 @@ void ImGuiDrawer::Draw(UIDrawContext& ui_draw_context) {
   if (!dialogs_.empty()) {
     UpdateGamepads();
   }
+
+  LoadLanguageFonts();
 
   ImGui::NewFrame();
 

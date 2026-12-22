@@ -80,15 +80,17 @@ class ContentListDialog final : public ui::ImGuiDialog {
   std::optional<std::pair<XContentType, const ContentListEntry*>>
       pending_deletion_ = std::nullopt;
 
-  const std::vector<std::pair<std::string, std::set<XContentType>>>
+  const std::vector<std::pair<const char*, std::set<XContentType>>>
       typesToEnumerate = {
+          // i18n-begin
           {"Xbox 360 Games",
            {XContentType::kXbox360Title, XContentType::kInstalledGame}},
           {"XBLA Games", {XContentType::kArcadeTitle}},
           {"Demos", {XContentType::kGameDemo}},
           {"DLCs", {XContentType::kMarketplaceContent}},
           {"Title Updates", {XContentType::kInstaller}},
-      };
+          // i18n-end
+  };
 };
 
 }  // namespace app

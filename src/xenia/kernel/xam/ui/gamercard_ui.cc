@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/gamercard_ui.h"
 
+#include "xenia/base/i18n.h"
+
 #include <algorithm>
 #include <cfloat>
 
@@ -22,6 +24,7 @@ namespace ui {
 
 // Because all these ENUM->NAME conversions will be used only here there is no
 // reason to store them somewhere globally available.
+// i18n-begin
 static constexpr const char* XLanguageName[] = {nullptr,
                                                 "English",
                                                 "Japanese",
@@ -186,6 +189,8 @@ static constexpr const char* GamerTypeOptions[] = {"None",
                                                    "NXE Launch Team",
                                                    "360 + NXE Launch Team"};
 
+// i18n-end
+
 constexpr std::array<UserSettingId, 19> UserSettingsToLoad = {
     UserSettingId::XPROFILE_GAMER_TYPE,
     UserSettingId::XPROFILE_GAMER_YAXIS_INVERSION,
@@ -296,6 +301,7 @@ void GamercardUI::LoadSetting(UserSettingId setting_id) {
 }
 
 // Must match the labels drawn in each column.
+// i18n-begin
 static constexpr const char* kLeftLabels[] = {
     "Gamertag:",      "Gamerpic:",   "Gamer Name:",       "Gamer Motto:",
     "Gamer Bio:",     "Language:",   "Country:",          "Online XUID:",
@@ -315,12 +321,23 @@ static constexpr const char* kRightLabels[] = {"Difficulty:",
                                                "Brake Control:",
                                                "Accelerator Control:",
                                                "Gamer Type:"};
+// i18n-end
+
+// Combo box with translated items; null ones, of unused values, are skipped.
+static void DrawCombo(const char* id, int* current, const char* const items[],
+                      int item_count) {
+  std::vector<const char*> translated(items, items + item_count);
+  for (const char*& item : translated) {
+    item = item ? Tr(item) : nullptr;
+  }
+  ImGui::Combo(id, current, translated.data(), item_count);
+}
 
 template <size_t N>
 static float MeasureLabelWidth(const char* const (&labels)[N]) {
   float width = 0.0f;
   for (const char* label : labels) {
-    width = std::max(width, ImGui::CalcTextSize(label).x);
+    width = std::max(width, ImGui::CalcTextSize(Tr(label)).x);
   }
   return width + ImGui::GetStyle().ItemSpacing.x;
 }
@@ -328,7 +345,7 @@ static float MeasureLabelWidth(const char* const (&labels)[N]) {
 static void DrawLabel(const char* label, float width) {
   const float start_x = ImGui::GetCursorPosX();
   ImGui::AlignTextToFramePadding();
-  ImGui::TextUnformatted(label);
+  ImGui::TextUnformatted(Tr(label));
   ImGui::SameLine();
   ImGui::SetCursorPosX(start_x + width);
 }
@@ -365,12 +382,12 @@ void GamercardUI::DrawSettingComboBox(UserSettingId setting_id,
   if (gamercardValues_.gpd_settings.contains(setting_id)) {
     auto entry = &std::get<int32_t>(gamercardValues_.gpd_settings[setting_id]);
 
-    ImGui::Combo(fmt::format("###{}", label).c_str(),
-                 reinterpret_cast<int*>(entry), items, item_count);
+    DrawCombo(fmt::format("###{}", label).c_str(),
+              reinterpret_cast<int*>(entry), items, item_count);
   } else {
     ImGui::BeginDisabled();
     int empty = 0;
-    ImGui::Combo(fmt::format("###{}", label).c_str(), &empty, items, 0);
+    DrawCombo(fmt::format("###{}", label).c_str(), &empty, items, 0);
     ImGui::EndDisabled();
   }
 }
@@ -382,8 +399,8 @@ void GamercardUI::SelectNewIcon() {
   file_picker->set_mode(xe::ui::FilePicker::Mode::kOpen);
   file_picker->set_type(xe::ui::FilePicker::Type::kFile);
   file_picker->set_multi_selection(false);
-  file_picker->set_title("Select PNG Image");
-  file_picker->set_extensions({{"PNG Image", "*.png"}});
+  file_picker->set_title(Tr("Select PNG Image"));
+  file_picker->set_extensions({{Tr("PNG Image"), "*.png"}});
 
   if (file_picker->Show(window_)) {
     auto selected_files = file_picker->selected_files();
@@ -407,7 +424,7 @@ void GamercardUI::SelectNewIcon() {
 }
 
 void GamercardUI::DrawBaseSettings(ImGuiIO& io) {
-  ImGui::SeparatorText("Profile Settings");
+  ImGui::SeparatorText(Tr("Profile Settings"));
 
   DrawInputTextBox(
       "Gamertag:", gamercardValues_.gamertag,
@@ -437,11 +454,12 @@ void GamercardUI::DrawBaseSettings(ImGuiIO& io) {
   if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip |
                            ImGuiHoveredFlags_AllowWhenDisabled)) {
     if (kernel_state_->title_id()) {
-      ImGui::SetTooltip("Icon change is disabled when title is running.");
+      ImGui::SetTooltip("%s",
+                        Tr("Icon change is disabled when title is running."));
     } else {
       ImGui::SetTooltip(
-          "Provide a PNG image with a resolution of 64x64. Icon will refresh "
-          "after relog.");
+          "%s", Tr("Provide a PNG image with a resolution of 64x64. Icon will "
+                   "refresh after relog."));
     }
   }
 
@@ -464,19 +482,18 @@ void GamercardUI::DrawBaseSettings(ImGuiIO& io) {
   ImGui::EndDisabled();
 
   DrawLabel("Language:", left_label_width_);
-  ImGui::Combo("###Language",
-               reinterpret_cast<int*>(&gamercardValues_.language),
-               XLanguageName, static_cast<int>(std::size(XLanguageName)));
+  DrawCombo("###Language", reinterpret_cast<int*>(&gamercardValues_.language),
+            XLanguageName, static_cast<int>(std::size(XLanguageName)));
 
   DrawLabel("Country:", left_label_width_);
-  ImGui::Combo("###Country", reinterpret_cast<int*>(&gamercardValues_.country),
-               XOnlineCountry, static_cast<int>(std::size(XOnlineCountry)));
+  DrawCombo("###Country", reinterpret_cast<int*>(&gamercardValues_.country),
+            XOnlineCountry, static_cast<int>(std::size(XOnlineCountry)));
 }
 
 void GamercardUI::DrawOnlineSettings(ImGuiIO& io) {
-  ImGui::SeparatorText("Online Profile Settings");
+  ImGui::SeparatorText(Tr("Online Profile Settings"));
 
-  if (ImGui::Checkbox("Live Enabled", &gamercardValues_.is_live_enabled)) {
+  if (ImGui::Checkbox(Tr("Live Enabled"), &gamercardValues_.is_live_enabled)) {
     // TODO: Add checks to decide if online XUID generation is required
   }
 
@@ -496,16 +513,16 @@ void GamercardUI::DrawOnlineSettings(ImGuiIO& io) {
       static_cast<int>(std::size(XGamerzoneName)), left_label_width_);
 
   DrawLabel("Subscription Tier:", left_label_width_);
-  ImGui::Combo(
-      "###Subscription",
-      reinterpret_cast<int*>(&gamercardValues_.account_subscription_tier),
-      AccountSubscription, static_cast<int>(std::size(AccountSubscription)));
+  DrawCombo("###Subscription",
+            reinterpret_cast<int*>(&gamercardValues_.account_subscription_tier),
+            AccountSubscription,
+            static_cast<int>(std::size(AccountSubscription)));
 
   ImGui::EndDisabled();
 }
 
 void GamercardUI::DrawGpdSettings(ImGuiIO& io) {
-  ImGui::SeparatorText("Game Settings");
+  ImGui::SeparatorText(Tr("Game Settings"));
 
   DrawSettingComboBox(UserSettingId::XPROFILE_GAMER_DIFFICULTY, "Difficulty",
                       GamerDifficultyOptions,
@@ -532,7 +549,7 @@ void GamercardUI::DrawGpdSettings(ImGuiIO& io) {
                       static_cast<int>(std::size(PreferredColorOptions)),
                       right_label_width_);
 
-  ImGui::SeparatorText("Action Games Settings");
+  ImGui::SeparatorText(Tr("Action Games Settings"));
 
   DrawSettingComboBox(UserSettingId::XPROFILE_GAMER_YAXIS_INVERSION,
                       "Y-axis Inversion", YAxisInversionOptions,
@@ -553,7 +570,7 @@ void GamercardUI::DrawGpdSettings(ImGuiIO& io) {
                       static_cast<int>(std::size(MovementControlOptions)),
                       right_label_width_);
 
-  ImGui::SeparatorText("Racing Games Settings");
+  ImGui::SeparatorText(Tr("Racing Games Settings"));
 
   DrawSettingComboBox(UserSettingId::XPROFILE_GAMER_RACE_TRANSMISSION,
                       "Transmission", TransmissionOptions,
@@ -581,16 +598,16 @@ void GamercardUI::DrawGpdSettings(ImGuiIO& io) {
 
 void GamercardUI::OnDraw(ImGuiIO& io) {
   if (!has_opened_) {
-    ImGui::OpenPopup(fmt::format("{}'s Gamercard",
-                                 std::string(gamercardOriginalValues_.gamertag))
+    ImGui::OpenPopup(TrFormat("{}'s Gamercard",
+                              std::string(gamercardOriginalValues_.gamertag))
                          .c_str());
     has_opened_ = true;
   }
 
   bool dialog_open = true;
   if (!ImGui::BeginPopupModal(
-          fmt::format("{}'s Gamercard",
-                      std::string(gamercardOriginalValues_.gamertag))
+          TrFormat("{}'s Gamercard",
+                   std::string(gamercardOriginalValues_.gamertag))
               .c_str(),
           &dialog_open,
           ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize |
@@ -636,7 +653,7 @@ void GamercardUI::OnDraw(ImGuiIO& io) {
       ProfileManager::IsGamertagValid(std::string(gamercardValues_.gamertag));
 
   ImGui::BeginDisabled(!is_valid_gamertag);
-  if (xe::ui::DialogButton("Save", true)) {
+  if (xe::ui::DialogButton(Tr("Save"), true)) {
     SaveProfileIcon();
     SaveSettings();
     SaveAccountData();
@@ -646,12 +663,12 @@ void GamercardUI::OnDraw(ImGuiIO& io) {
   if (!is_valid_gamertag &&
       ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip |
                            ImGuiHoveredFlags_AllowWhenDisabled)) {
-    ImGui::SetTooltip("Saving disabled! Invalid gamertag provided.");
+    ImGui::SetTooltip("%s", Tr("Saving disabled! Invalid gamertag provided."));
   }
 
   ImGui::SameLine();
   xe::ui::RightAlignDialogButtons(1);
-  if (xe::ui::DialogButton("Cancel", false)) {
+  if (xe::ui::DialogButton(Tr("Cancel"), false)) {
     dialog_open = false;
   }
 

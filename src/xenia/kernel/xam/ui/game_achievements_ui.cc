@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/game_achievements_ui.h"
 
+#include "xenia/base/i18n.h"
+
 namespace xe {
 namespace kernel {
 namespace xam {
@@ -57,7 +59,7 @@ bool GameAchievementsUI::LoadAchievementsData() {
 
 std::string GameAchievementsUI::GetAchievementTitle(
     const Achievement& achievement_entry) const {
-  std::string title = "Secret trophy";
+  std::string title = Tr("Secret trophy");
 
   if (achievement_entry.IsUnlocked() || show_locked_info_ ||
       achievement_entry.flags &
@@ -70,7 +72,7 @@ std::string GameAchievementsUI::GetAchievementTitle(
 
 std::string GameAchievementsUI::GetAchievementDescription(
     const Achievement& achievement_entry) const {
-  std::string description = "Hidden description";
+  std::string description = Tr("Hidden description");
 
   if (achievement_entry.flags &
       static_cast<uint32_t>(AchievementFlags::kShowUnachieved)) {
@@ -107,8 +109,8 @@ std::string GameAchievementsUI::GetUnlockedTime(
         std::chrono::system_clock::to_time_t(chrono::WinSystemClock::to_sys(
             achievement_entry.unlock_time.to_time_point()));
 
-    return fmt::format("Unlocked: Online {:%Y-%m-%d %H:%M}",
-                       *std::localtime(&unlock_time));
+    return TrFormat("Unlocked: Online {:%Y-%m-%d %H:%M}",
+                    *std::localtime(&unlock_time));
   }
 
   if (achievement_entry.unlock_time.is_valid()) {
@@ -116,10 +118,10 @@ std::string GameAchievementsUI::GetUnlockedTime(
         std::chrono::system_clock::to_time_t(chrono::WinSystemClock::to_sys(
             achievement_entry.unlock_time.to_time_point()));
 
-    return fmt::format("Unlocked: Offline ({:%Y-%m-%d %H:%M})",
-                       *std::localtime(&unlock_time));
+    return TrFormat("Unlocked: Offline ({:%Y-%m-%d %H:%M})",
+                    *std::localtime(&unlock_time));
   }
-  return fmt::format("Unlocked: Offline");
+  return Tr("Unlocked: Offline");
 }
 
 void GameAchievementsUI::DrawTitleAchievementInfo(
@@ -187,8 +189,8 @@ void GameAchievementsUI::OnDraw(ImGuiIO& io) {
   title_name.erase(std::ranges::remove(title_name, '\0').begin(),
                    title_name.end());
 
-  const std::string window_name =
-      fmt::format("{} Achievements###{}", title_name, window_id_);
+  const std::string window_name = fmt::format(
+      "{}###{}", TrFormat("{} Achievements", title_name), window_id_);
   if (!ImGui::Begin(window_name.c_str(), &dialog_open,
                     ImGuiWindowFlags_NoCollapse |
                         ImGuiWindowFlags_AlwaysAutoResize |
@@ -198,11 +200,12 @@ void GameAchievementsUI::OnDraw(ImGuiIO& io) {
     return;
   }
 
-  ImGui::Checkbox("Show locked achievements information", &show_locked_info_);
+  ImGui::Checkbox(Tr("Show locked achievements information"),
+                  &show_locked_info_);
   ImGui::Separator();
 
   if (achievements_info_.empty()) {
-    ImGui::TextUnformatted(fmt::format("No achievements data!").c_str());
+    ImGui::TextUnformatted(Tr("No achievements data!"));
   } else {
     if (ImGui::BeginTable("", 3, ImGuiTableFlags_BordersInnerH)) {
       for (const auto& entry : achievements_info_) {

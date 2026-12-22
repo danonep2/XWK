@@ -12,6 +12,7 @@
 #include <cfloat>
 
 #include "xenia/app/emulator_window.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/png_utils.h"
 #include "xenia/base/system.h"
 #include "xenia/kernel/util/shim_utils.h"
@@ -44,7 +45,7 @@ void NoProfileDialog::OnDraw(ImGuiIO& io) {
   ImGui::SetNextWindowBgAlpha(1.0f);
 
   bool dialog_open = true;
-  if (!ImGui::Begin("No Profiles Found", &dialog_open,
+  if (!ImGui::Begin(Tr("No Profiles Found"), &dialog_open,
                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
                         ImGuiWindowFlags_AlwaysAutoResize |
                         ImGuiWindowFlags_HorizontalScrollbar)) {
@@ -53,11 +54,9 @@ void NoProfileDialog::OnDraw(ImGuiIO& io) {
     return;
   }
 
-  const std::string message =
-      "There is no profile available! You will not be able to save without "
-      "one.\n\nWould you like to create one?";
-
-  ImGui::TextUnformatted(message.c_str());
+  ImGui::TextUnformatted(
+      Tr("There is no profile available! You will not be able to save without "
+         "one.\n\nWould you like to create one?"));
 
   ImGui::Separator();
   ImGui::NewLine();
@@ -69,24 +68,24 @@ void NoProfileDialog::OnDraw(ImGuiIO& io) {
     ImGui::SetKeyboardFocusHere();
   }
   if (content_files.empty()) {
-    if (ImGui::Button("Create Profile")) {
+    if (ImGui::Button(Tr("Create Profile"))) {
       new kernel::xam::ui::CreateProfileUI(emulator_window_->imgui_drawer(),
                                            emulator_window_->emulator());
     }
   } else {
-    if (ImGui::Button("Create profile & migrate data")) {
+    if (ImGui::Button(Tr("Create profile & migrate data"))) {
       new kernel::xam::ui::CreateProfileUI(emulator_window_->imgui_drawer(),
                                            emulator_window_->emulator(), true);
     }
   }
 
   ImGui::SameLine();
-  if (ImGui::Button("Open profile menu")) {
+  if (ImGui::Button(Tr("Open profile menu"))) {
     emulator_window_->ToggleProfilesConfigDialog();
   }
 
   ImGui::SameLine();
-  if (ImGui::Button("Close") || !dialog_open) {
+  if (ImGui::Button(Tr("Close")) || !dialog_open) {
     emulator_window_->SetHotkeysState(true);
     ImGui::End();
     Close();
@@ -168,7 +167,7 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
                           ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
 
   bool dialog_open = true;
-  if (!ImGui::Begin("Profiles Menu", &dialog_open,
+  if (!ImGui::Begin(Tr("Profiles Menu"), &dialog_open,
                     ImGuiWindowFlags_NoCollapse |
                         ImGuiWindowFlags_AlwaysAutoResize |
                         ImGuiWindowFlags_HorizontalScrollbar)) {
@@ -187,7 +186,7 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
   }
 
   if (profiles->empty()) {
-    ImGui::TextUnformatted("No profiles found!");
+    ImGui::TextUnformatted(Tr("No profiles found!"));
     ImGui::Spacing();
     ImGui::Separator();
   }
@@ -232,13 +231,13 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
         if (user_index == XUserIndexAny) {
           ImGui::BeginDisabled(!profile_manager->IsAnyProfileSlotFree());
 
-          if (ImGui::MenuItem("Login")) {
+          if (ImGui::MenuItem(Tr("Login"))) {
             profile_manager->Login(xuid);
             LoadProfileIcon(xuid);
           }
-          if (ImGui::BeginMenu("Login to slot:")) {
+          if (ImGui::BeginMenu(Tr("Login to slot:"))) {
             for (uint8_t i = 1; i <= XUserMaxUserCount; i++) {
-              if (ImGui::MenuItem(fmt::format("slot {}", i).c_str())) {
+              if (ImGui::MenuItem(TrFormat("slot {}", i).c_str())) {
                 uint64_t current_slot_xuid = 0;
 
                 if (const auto current_profile = profile_manager->GetProfile(
@@ -260,13 +259,13 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
           }
           ImGui::EndDisabled();
         } else {
-          if (ImGui::MenuItem("Logout")) {
+          if (ImGui::MenuItem(Tr("Logout"))) {
             profile_manager->Logout(user_index);
             LoadProfileIcon(xuid);
           }
         }
 
-        if (ImGui::MenuItem("Modify")) {
+        if (ImGui::MenuItem(Tr("Modify"))) {
           // Gamercard might outlive this dialog, so don't capture this.
           auto on_icon_change = [pending_icon_reloads =
                                      std::weak_ptr(pending_icon_reloads_),
@@ -284,14 +283,14 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
 
         const bool is_signedin = profile_manager->GetProfile(xuid) != nullptr;
         ImGui::BeginDisabled(!is_signedin);
-        if (ImGui::MenuItem("Show Played Titles")) {
+        if (ImGui::MenuItem(Tr("Show Played Titles"))) {
           new kernel::xam::ui::TitleListUI(
               emulator_window_->imgui_drawer(), next_window_position,
               profile_manager->GetProfile(user_index));
         }
         ImGui::EndDisabled();
 
-        if (ImGui::MenuItem("Show Content Directory")) {
+        if (ImGui::MenuItem(Tr("Show Content Directory"))) {
           const auto path = profile_manager->GetProfileContentPath(
               xuid, emulator_window_->emulator()->kernel_state()->title_id());
 
@@ -305,18 +304,17 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
 
         if (!emulator_window_->emulator()->is_title_open()) {
           ImGui::Separator();
-          if (ImGui::BeginMenu("Delete Profile")) {
+          if (ImGui::BeginMenu(Tr("Delete Profile"))) {
             ImGui::BeginTooltip();
             ImGui::TextUnformatted(
-                fmt::format(
-                    "You're about to delete profile: {} (XUID: {:016X}). "
-                    "This will remove all data assigned to this profile "
-                    "including savefiles. Are you sure?",
-                    account.GetGamertagString(), xuid)
+                TrFormat("You're about to delete profile: {} (XUID: {:016X}). "
+                         "This will remove all data assigned to this profile "
+                         "including savefiles. Are you sure?",
+                         account.GetGamertagString(), xuid)
                     .c_str());
             ImGui::EndTooltip();
 
-            if (ImGui::MenuItem("Yes, delete it!")) {
+            if (ImGui::MenuItem(Tr("Yes, delete it!"))) {
               profile_manager->DeleteProfile(xuid);
               ImGui::EndMenu();
               ImGui::EndPopup();
@@ -349,7 +347,7 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
 
   ImGui::Spacing();
 
-  if (ImGui::Button("Create Profile")) {
+  if (ImGui::Button(Tr("Create Profile"))) {
     new kernel::xam::ui::CreateProfileUI(emulator_window_->imgui_drawer(),
                                          emulator_window_->emulator());
   }

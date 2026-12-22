@@ -34,7 +34,8 @@ machine, reuse its code where it fits; do not change that project from here.
    game memory dumps and captures do not go into Git, to the internet or to any external
    service. Users bring their own games.
 4. **Everything in the repository is in English**: code, comments, README, commit messages,
-   docs. Talk to the user in Brazilian Portuguese.
+   docs. Talk to the user in Brazilian Portuguese. The exception is `assets/languages/`, the
+   translations of the interface: new texts of the interface use `Tr`, see `docs/languages.md`.
 5. **Commit each finished step** with a Conventional Commits message (`feat:`, `fix:`,
    `docs:`, `chore:` ...), after checking `git status` that no game content or large files
    are staged. Then push `main` to `origin` (the private GitHub repository `danonep2/XWK`); the user asked for every commit to be pushed. Never push to `upstream`.

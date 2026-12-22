@@ -9,6 +9,8 @@
 
 #include "xenia/kernel/xam/ui/create_profile_ui.h"
 
+#include "xenia/base/i18n.h"
+
 #include <algorithm>
 
 #include "xenia/emulator.h"
@@ -20,7 +22,7 @@ namespace ui {
 
 void CreateProfileUI::OnDraw(ImGuiIO& io) {
   if (!create_profile_args_.dialog_open) {
-    ImGui::OpenPopup("Create Profile");
+    ImGui::OpenPopup(Tr("Create Profile"));
     create_profile_args_.dialog_open = true;
   }
 
@@ -51,7 +53,7 @@ bool xeDrawCreateProfile(xe::ui::ImGuiDrawer* imgui_drawer, Emulator* emulator,
   auto profile_manager =
       emulator->kernel_state()->xam_state()->profile_manager();
 
-  if (!ImGui::BeginPopupModal("Create Profile", &args.dialog_open,
+  if (!ImGui::BeginPopupModal(Tr("Create Profile"), &args.dialog_open,
                               ImGuiWindowFlags_NoCollapse |
                                   ImGuiWindowFlags_AlwaysAutoResize |
                                   ImGuiWindowFlags_HorizontalScrollbar)) {
@@ -67,12 +69,12 @@ bool xeDrawCreateProfile(xe::ui::ImGuiDrawer* imgui_drawer, Emulator* emulator,
   const ImVec2 half_width_button =
       ImVec2((content_width - style.ItemSpacing.x) * 0.5f, 0.0f);
 
-  ImGui::TextUnformatted("Gamertag");
+  ImGui::TextUnformatted(Tr("Gamertag"));
 
   ImGui::SetNextItemWidth(content_width);
   const bool enter_pressed = ImGui::InputTextWithHint(
-      "##Gamertag", "Enter a gamertag", args.gamertag, sizeof(args.gamertag),
-      ImGuiInputTextFlags_EnterReturnsTrue);
+      "##Gamertag", Tr("Enter a gamertag"), args.gamertag,
+      sizeof(args.gamertag), ImGuiInputTextFlags_EnterReturnsTrue);
 
   if (ImGui::IsItemEdited() || enter_pressed) {
     args.valid_gamertag =
@@ -85,18 +87,18 @@ bool xeDrawCreateProfile(xe::ui::ImGuiDrawer* imgui_drawer, Emulator* emulator,
 
   ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + content_width);
   ImGui::TextColored(hint_color, "%s",
-                     "Up to 15 letters, numbers and single spaces, "
-                     "starting with a letter.");
+                     Tr("Up to 15 letters, numbers and single spaces, "
+                        "starting with a letter."));
   ImGui::PopTextWrapPos();
 
   ImGui::Spacing();
 
   ImGui::BeginDisabled(!args.valid_gamertag);
-  const bool create_pressed = ImGui::Button("Create", half_width_button) ||
+  const bool create_pressed = ImGui::Button(Tr("Create"), half_width_button) ||
                               (enter_pressed && args.valid_gamertag);
   ImGui::EndDisabled();
   ImGui::SameLine();
-  const bool cancel_pressed = ImGui::Button("Cancel", half_width_button);
+  const bool cancel_pressed = ImGui::Button(Tr("Cancel"), half_width_button);
 
   if (create_pressed) {
     CreateProfileFromArgs(emulator, args);

@@ -22,6 +22,7 @@
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/debugging.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/project_urls.h"
 #include "xenia/base/string.h"
 #include "xenia/base/string_util.h"
@@ -35,6 +36,7 @@
 #include "version.h"
 
 DECLARE_bool(guide_button);
+DECLARE_string(ui_language);
 
 namespace xe {
 namespace app {
@@ -53,7 +55,7 @@ constexpr float kFieldWidth = 200.0f;
 constexpr float kSliderWidth = 230.0f;
 constexpr float kKeyWidth = 96.0f;
 
-const char* const kResetPopup = "Restore defaults?";
+constexpr const char* kResetPopup = "###reset";
 
 // Not in the settings screen: options that only work in the command line
 // (they are read before the config file), and data that isn't an option.
@@ -80,8 +82,25 @@ constexpr const char* kFalse = "false";
 
 std::string BoolText(bool value) { return value ? kTrue : kFalse; }
 
-bool ContainsText(const std::string& text, const std::string& lower_filter) {
-  return xe::utf8::lower_ascii(text).find(lower_filter) != std::string::npos;
+// For the search: in lower case, and without the accents of Latin letters, so
+// that "audio" finds "\u00C1udio".
+std::string FoldText(const std::string& text) {
+  // U+00C0 to U+00FF.
+  constexpr char kLetters[] =
+      "aaaaaaaceeeeiiiidnooooo*ouuuuypsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
+  std::string folded;
+  for (size_t i = 0; i < text.size(); ++i) {
+    if (text[i] == '\xC3' && i + 1 < text.size()) {
+      folded += kLetters[uint8_t(text[++i]) & 0x3F];
+    } else {
+      folded += text[i];
+    }
+  }
+  return xe::utf8::lower_ascii(folded);
+}
+
+bool ContainsText(const std::string& text, const std::string& folded_filter) {
+  return FoldText(text).find(folded_filter) != std::string::npos;
 }
 
 std::string FirstLine(const std::string& text) {
@@ -230,7 +249,7 @@ void SettingsView::BrowsePath(const Row& row) {
                                    : ui::FilePicker::Type::kFile);
   file_picker->set_multi_selection(false);
   file_picker->set_title(row.label);
-  file_picker->set_extensions({{"All Files (*.*)", "*.*"}});
+  file_picker->set_extensions({{Tr("All Files (*.*)"), "*.*"}});
   if (!file_picker->Show(emulator_window_.window())) {
     return;
   }
@@ -360,8 +379,8 @@ SettingsView::Row SettingsView::FieldRow(std::string label, xe::be<T>& field,
 template <size_t kSize>
 SettingsView::Row SettingsView::BytesRow(std::string label,
                                          std::array<uint8_t, kSize>& bytes) {
-  Row row =
-      TextRow(std::move(label), "Hexadecimal", "", "", Applies::kWhenStopped);
+  Row row = TextRow(std::move(label), TrMark("Hexadecimal"), "", "",
+                    Applies::kWhenStopped);
   row.get = [&bytes] {
     std::string text;
     for (const uint8_t byte : bytes) {
@@ -389,6 +408,9 @@ SettingsView::Row SettingsView::BytesRow(std::string label,
   };
   return row;
 }
+
+// The texts between these marks are translated by TranslatePages.
+// i18n-begin
 
 void SettingsView::BuildPages() {
   pages_ = {
@@ -425,10 +447,47 @@ void SettingsView::BuildPages() {
     std::erase_if(content.sections,
                   [](const Section& section) { return section.rows.empty(); });
   }
+  TranslatePages();
+  // Not translated: the names and descriptions in the config file.
   BuildAllOptions();
 }
 
+void SettingsView::TranslatePages() {
+  const auto translate = [](std::string& text) { text = Tr(text.c_str()); };
+  for (PageContent& content : pages_) {
+    content.name = Tr(content.name);
+    for (Section& section : content.sections) {
+      translate(section.title);
+      for (Row& row : section.rows) {
+        translate(row.label);
+        translate(row.description);
+        translate(row.text);
+        translate(row.hint);
+        // The names of the languages are always in the language itself.
+        if (row.variable != "ui_language") {
+          for (Option& option : row.options) {
+            translate(option.label);
+          }
+        }
+      }
+    }
+  }
+}
+
 void SettingsView::BuildGeneral() {
+  Row language = ChoiceRow("Interface language", "", "ui_language", {});
+  for (const i18n::Language& available : i18n::languages()) {
+    language.options.push_back({available.id, available.name});
+  }
+  language.changed = [this] {
+    i18n::ApplyLanguageOption();
+    // This row is replaced too.
+    Defer([this] {
+      BuildPages();
+      emulator_window_.UpdateTitle();
+    });
+  };
+
   Row fullscreen = SwitchRow(
       "Full screen", "Also used the next time XWK starts", "fullscreen");
   fullscreen.set = [this](const std::string& value) {
@@ -455,7 +514,8 @@ void SettingsView::BuildGeneral() {
                     emulator_window_.window()->ResetLogicalSizeToDefault();
                   })}},
       {"Interface",
-       {SliderRow("Text size", "", "font_size", 8, 32, "%d px", true,
+       {language,
+        SliderRow("Text size", "", "font_size", 8, 32, "%d px", true,
                   Applies::kNextStart),
         PathRow("Custom font", "Leave empty to use the font of XWK",
                 "custom_font_path", false, ".ttf file", Applies::kNextStart),
@@ -1067,6 +1127,8 @@ void SettingsView::BuildHelp() {
   };
 }
 
+// i18n-end
+
 void SettingsView::BuildAllOptions() {
   std::set<std::string> known(std::begin(kHiddenVariables),
                               std::end(kHiddenVariables));
@@ -1127,7 +1189,7 @@ void SettingsView::Draw() {
       ImGuiChildFlags_NavFlattened,
       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
   DrawHeader();
-  const std::string filter = xe::utf8::lower_ascii(search_);
+  const std::string filter = FoldText(search_);
   const float notice_height = start_values_.empty() ? 0.0f : S(60.0f);
   const float header_height = ImGui::GetCursorPosY();
   ImGui::BeginChild(
@@ -1181,14 +1243,14 @@ void SettingsView::DrawSidebar(ImVec2 size) {
   const float width = size.x - margin * 2.0f;
   ImGui::SetCursorPos(ImVec2(S(20.0f), S(18.0f)));
   shell::PushTitleFont(21.0f);
-  ImGui::TextUnformatted("Settings");
+  ImGui::TextUnformatted(Tr("Settings"));
   shell::PopFont();
 
   ImGui::SetCursorPos(ImVec2(margin, ImGui::GetCursorPosY() + S(12.0f)));
   const ImVec2 search_min = ImGui::GetCursorScreenPos();
   ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(S(34.0f), S(7.0f)));
   ImGui::SetNextItemWidth(width);
-  if (shell::InputText("##search", "Search", &search_)) {
+  if (shell::InputText("##search", Tr("Search"), &search_)) {
     scroll_to_top_ = true;
   }
   ImGui::PopStyleVar();
@@ -1256,13 +1318,13 @@ void SettingsView::DrawHeader() {
                         close_size)) {
     Close();
   }
-  shell::ItemTooltip("Close (Esc)");
+  shell::ItemTooltip(Tr("Close (Esc)"));
 
   float title_end = right - close_size.x;
   const bool has_defaults = search_.empty() && current_page_ != Page::kHelp &&
                             current_page_ != Page::kDiagnostics;
   if (has_defaults) {
-    const char* const text = "Restore defaults";
+    const char* const text = Tr("Restore defaults");
     const ImVec2 reset_size(shell::FlatButtonSize(nullptr, text).x,
                             button_height);
     title_end -= reset_size.x + S(6.0f);
@@ -1280,7 +1342,7 @@ void SettingsView::DrawHeader() {
           window.x + S(kPageMargin),
           window.y + y + (button_height - ImGui::GetTextLineHeight()) * 0.5f),
       shell::kColorText,
-      search_.empty() ? page(current_page_).name : "Search results",
+      search_.empty() ? page(current_page_).name : Tr("Search results"),
       title_end - S(kPageMargin) - S(8.0f));
   shell::PopFont();
   ImGui::SetCursorPos(ImVec2(0.0f, y + button_height + S(12.0f)));
@@ -1299,7 +1361,7 @@ void SettingsView::DrawPage(Page drawn_page, const std::string& filter) {
     }
     if (!shown) {
       ImGui::SetCursorPosX(margin);
-      ImGui::TextDisabled("No settings found. Try another word.");
+      ImGui::TextDisabled("%s", Tr("No settings found. Try another word."));
     }
     return;
   }
@@ -1318,8 +1380,9 @@ void SettingsView::DrawPage(Page drawn_page, const std::string& filter) {
     ImGui::PopStyleColor();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, S(6.0f)));
     if (IsTitleOpen()) {
-      ImGui::TextDisabled(
-          "The game is using the sensor. Stop the game to check the Kinect.");
+      ImGui::TextDisabled("%s",
+                          Tr("The game is using the sensor. Stop the game "
+                             "to check the Kinect."));
     } else {
       kinect_check_.Draw(width - S(kCardPadding) * 2.0f);
     }
@@ -1330,9 +1393,10 @@ void SettingsView::DrawPage(Page drawn_page, const std::string& filter) {
     ImGui::SetCursorPosX(margin);
     ImGui::PushTextWrapPos(margin + width);
     ImGui::TextDisabled(
-        "The other options of the config file, with their names in it. "
-        "Changing them may keep a game from working. They are used the next "
-        "time XWK starts.");
+        "%s",
+        Tr("The other options of the config file, with their names in it. "
+           "Changing them may keep a game from working. They are used the next "
+           "time XWK starts."));
     ImGui::PopTextWrapPos();
     ImGui::Dummy(ImVec2(1.0f, S(16.0f)));
   }
@@ -1422,11 +1486,11 @@ void SettingsView::DrawRow(const Row& row, float width, ImDrawFlags corners,
 
   const char* notice = nullptr;
   if (row.applies == Applies::kNextStart && !is_raw) {
-    notice = "After restart";
+    notice = Tr("After restart");
   } else if (row.applies == Applies::kNextGame) {
-    notice = "Next game";
+    notice = Tr("Next game");
   } else if (row.applies == Applies::kWhenStopped && IsTitleOpen()) {
-    notice = "Stop the game to change";
+    notice = Tr("Stop the game to change");
   }
 
   const float line_height = ImGui::GetTextLineHeight();
@@ -1555,8 +1619,9 @@ void SettingsView::DrawKeyRows(const std::vector<const Row*>& rows,
       DrawTextControl(row, key_width);
       ImGui::PopID();
       shell::ItemTooltip(
-          "Keys separated by spaces: a letter, a number or a virtual key code "
-          "like 0x26.\nBefore a letter, _ is without and ^ is with Shift.");
+          Tr("Keys separated by spaces: a letter, a number or a virtual key "
+             "code like 0x26.\nBefore a letter, _ is without and ^ is with "
+             "Shift."));
     } else {
       const float key_height = S(26.0f);
       const ImVec2 key_min(min.x + x + column_width - key_width,
@@ -1588,7 +1653,7 @@ void SettingsView::DrawControl(const Row& row, float width) {
       const std::vector<Option>* options = &row.options;
       if (options->empty()) {
         // The profiles.
-        profiles.push_back({"0", "None"});
+        profiles.push_back({"0", Tr("None")});
         if (auto* kernel_state = emulator_window_.emulator()->kernel_state()) {
           for (const auto& [xuid, account] :
                *kernel_state->xam_state()->profile_manager()->GetAccounts()) {
@@ -1659,7 +1724,7 @@ void SettingsView::DrawControl(const Row& row, float width) {
                             ImVec2(button_width, button_width))) {
         Defer([this, &row] { BrowsePath(row); });
       }
-      shell::ItemTooltip("Browse");
+      shell::ItemTooltip(Tr("Browse"));
     } break;
 
     case RowKind::kButton: {
@@ -1722,8 +1787,10 @@ void SettingsView::DrawRestartNotice() {
   style.hover = shell::kColorAccent;
   style.text = shell::kColorOnAccent;
   style.bold = true;
-  const char* const button = "Restart now";
-  const ImVec2 size(S(120.0f), S(36.0f));
+  const char* const button = Tr("Restart now");
+  const ImVec2 size(
+      std::max(S(120.0f), shell::FlatButtonSize(nullptr, button).x + S(8.0f)),
+      S(36.0f));
   text_end -= size.x + S(12.0f);
   ImGui::SetCursorPos(
       ImVec2(text_end + S(12.0f), y + (height - size.y) * 0.5f));
@@ -1738,9 +1805,9 @@ void SettingsView::DrawRestartNotice() {
       ImVec2(window.x + S(kPageMargin),
              window.y + y + (height - ImGui::GetTextLineHeight()) * 0.5f),
       shell::kColorText,
-      IsTitleOpen() ? "Saved. Restart XWK to use all the changes; the game "
-                      "will be closed."
-                    : "Saved. Restart XWK to use all the changes.",
+      IsTitleOpen() ? Tr("Saved. Restart XWK to use all the changes; the game "
+                         "will be closed.")
+                    : Tr("Saved. Restart XWK to use all the changes."),
       text_end - S(kPageMargin));
 }
 
@@ -1750,26 +1817,29 @@ void SettingsView::DrawResetPopup() {
   const ImVec2 display = ImGui::GetIO().DisplaySize;
   ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f),
                           ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-  if (ImGui::BeginPopupModal(kResetPopup, nullptr,
+  const std::string title = std::string(Tr("Restore defaults?")) + kResetPopup;
+  if (ImGui::BeginPopupModal(title.c_str(), nullptr,
                              ImGuiWindowFlags_AlwaysAutoResize |
                                  ImGuiWindowFlags_NoSavedSettings |
                                  ImGuiWindowFlags_NoMove)) {
-    ImGui::Text("Every option of the %s page goes back to its default value.",
-                page(current_page_).name);
+    ImGui::TextUnformatted(
+        TrFormat("Every option of the {} page goes back to its default value.",
+                 page(current_page_).name)
+            .c_str());
     ImGui::Dummy(ImVec2(1.0f, S(14.0f)));
     shell::ButtonStyle primary;
     primary.background = shell::kColorAccent;
     primary.hover = shell::kColorAccent;
     primary.text = shell::kColorOnAccent;
     primary.bold = true;
-    if (shell::FlatButton("##confirm", nullptr, "Restore", primary)) {
+    if (shell::FlatButton("##confirm", nullptr, Tr("Restore"), primary)) {
       ResetPage(current_page_);
       ImGui::CloseCurrentPopup();
     }
     ImGui::SameLine(0.0f, S(8.0f));
     shell::ButtonStyle secondary;
     secondary.background = shell::kColorControl;
-    if (shell::FlatButton("##cancel", nullptr, "Cancel", secondary) ||
+    if (shell::FlatButton("##cancel", nullptr, Tr("Cancel"), secondary) ||
         ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
       ImGui::CloseCurrentPopup();
     }

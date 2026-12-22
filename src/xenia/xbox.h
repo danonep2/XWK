@@ -534,6 +534,7 @@ enum class XContentType : uint32_t {
 };
 
 inline const std::map<XContentType, std::string> XContentTypeMap = {
+    // i18n-begin
     {XContentType::kAll, "All"},
     {XContentType::kSavedGame, "Saved Game"},
     {XContentType::kMarketplaceContent, "Marketplace Content"},
@@ -570,6 +571,7 @@ inline const std::map<XContentType, std::string> XContentTypeMap = {
     {XContentType::kPodcastVideo, "Podcast Video"},
     {XContentType::kViralVideo, "Viral Video"},
     {XContentType::kCommunityGame, "Community Game"},
+    // i18n-end
 };
 
 enum class X_MARKETPLACE_OFFERING_TYPE : uint32_t {

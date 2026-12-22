@@ -289,7 +289,10 @@ class Emulator {
   };
 
   constexpr static std::string_view installStateStringName[5] = {
-      "Preparing", "Pending", "Installing", "Success", "Failed"};
+      // i18n-begin
+      "Preparing", "Pending", "Installing", "Success", "Failed"
+      // i18n-end
+  };
 
   struct ContentInstallEntry {
     ContentInstallEntry(std::filesystem::path path) : path_(path) {};

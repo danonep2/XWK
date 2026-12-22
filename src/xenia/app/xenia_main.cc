@@ -19,6 +19,7 @@
 #include "xenia/base/assert.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/debugging.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/logging.h"
 #include "xenia/base/platform.h"
 #include "xenia/base/profiling.h"
@@ -590,6 +591,9 @@ bool EmulatorApp::OnInitialize() {
     discord::DiscordPresence::Initialize(cvars::discord_app_id);
     discord::DiscordPresence::NotPlaying();
   }
+
+  // XWK: before anything with text is created.
+  xe::i18n::Initialize(storage_root / "languages");
 
   // Create the emulator but don't initialize so we can setup the window.
   emulator_ =

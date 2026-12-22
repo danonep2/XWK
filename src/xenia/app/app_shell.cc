@@ -22,6 +22,7 @@
 #include "xenia/app/emulator_window.h"
 #include "xenia/app/shell_widgets.h"
 #include "xenia/base/cvar.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/string.h"
 #include "xenia/config.h"
 #include "xenia/gpu/graphics_system.h"
@@ -64,13 +65,13 @@ std::string FormatLastRun(std::time_t time) {
   yesterday_noon.tm_hour = 12;
   std::mktime(&yesterday_noon);
   if (then.tm_year == today.tm_year && then.tm_yday == today.tm_yday) {
-    return fmt::format("Today, {:%H:%M}", then);
+    return TrFormat("Today, {:%H:%M}", then);
   }
   if (then.tm_year == yesterday_noon.tm_year &&
       then.tm_yday == yesterday_noon.tm_yday) {
-    return fmt::format("Yesterday, {:%H:%M}", then);
+    return TrFormat("Yesterday, {:%H:%M}", then);
   }
-  return fmt::format("{:%Y-%m-%d %H:%M}", then);
+  return TrFormat("{:%Y-%m-%d %H:%M}", then);
 }
 
 void ToggleOption(const char* name) {
@@ -326,11 +327,12 @@ void AppShell::DrawTopBar(bool in_game) {
   shell::ButtonStyle settings_style;
   settings_style.background = shell::kColorControl;
   const ImVec2 settings_size(
-      shell::FlatButtonSize(shell::kIconSettings, "Settings").x, button_height);
+      shell::FlatButtonSize(shell::kIconSettings, Tr("Settings")).x,
+      button_height);
   const float settings_x = ImGui::GetWindowWidth() - S(12.0f) - settings_size.x;
   ImGui::SetCursorPos(ImVec2(settings_x, button_y));
-  if (shell::FlatButton("##settings_button", shell::kIconSettings, "Settings",
-                        settings_style, settings_size)) {
+  if (shell::FlatButton("##settings_button", shell::kIconSettings,
+                        Tr("Settings"), settings_style, settings_size)) {
     settings_.Open(SettingsView::Page::kGeneral);
   }
   x = settings_x - S(6.0f) -
@@ -339,12 +341,12 @@ void AppShell::DrawTopBar(bool in_game) {
   if (button("##fullscreen", shell::kIconFullscreen, nullptr)) {
     Defer([this] { emulator_window_.ToggleFullscreen(); });
   }
-  shell::ItemTooltip("Full screen (F11)");
+  shell::ItemTooltip(Tr("Full screen (F11)"));
 
   x = left_x;
   if (!in_game) {
     ImGui::BeginDisabled(!emulator_window_.emulator_initialized_);
-    if (button("##open", shell::kIconFolder, "Open game")) {
+    if (button("##open", shell::kIconFolder, Tr("Open game"))) {
       Defer([this] { emulator_window_.FileOpen(); });
     }
     ImGui::EndDisabled();
@@ -352,8 +354,8 @@ void AppShell::DrawTopBar(bool in_game) {
   }
 
   const float buttons_width =
-      shell::FlatButtonSize(shell::kIconStop, "Stop game").x +
-      shell::FlatButtonSize(shell::kIconCamera, "Screenshot").x + S(12.0f);
+      shell::FlatButtonSize(shell::kIconStop, Tr("Stop game")).x +
+      shell::FlatButtonSize(shell::kIconCamera, Tr("Screenshot")).x + S(12.0f);
   const std::string& name = emulator_window_.emulator()->title_name();
   const float name_width =
       std::min(ImGui::CalcTextSize(name.c_str()).x,
@@ -364,10 +366,10 @@ void AppShell::DrawTopBar(bool in_game) {
              origin.y + (height - ImGui::GetTextLineHeight()) * 0.5f),
       shell::kColorTextSoft, name, name_width + 1.0f);
   x += name_width + S(12.0f);
-  if (button("##stop", shell::kIconStop, "Stop game")) {
+  if (button("##stop", shell::kIconStop, Tr("Stop game"))) {
     Defer([this] { emulator_window_.FileClose(); });
   }
-  if (button("##screenshot", shell::kIconCamera, "Screenshot")) {
+  if (button("##screenshot", shell::kIconCamera, Tr("Screenshot"))) {
     Defer([this] { emulator_window_.TakeScreenshot(); });
   }
 }
@@ -398,19 +400,24 @@ void AppShell::DrawRecentTitles() {
       y += ImGui::GetTextLineHeight() + S(6.0f);
     };
     shell::PushTitleFont(20.0f);
-    centered("Open a game to start", shell::kColorText);
+    centered(Tr("Open a game to start"), shell::kColorText);
     shell::PopFont();
-    centered("The games you play are listed here. You can also drop a file.",
-             shell::kColorTextSoft);
+    centered(
+        Tr("The games you play are listed here. You can also drop a file."),
+        shell::kColorTextSoft);
     shell::ButtonStyle style;
     style.background = shell::kColorAccent;
     style.hover = shell::kColorAccent;
     style.text = shell::kColorOnAccent;
     style.bold = true;
-    const ImVec2 size(S(140.0f), S(40.0f));
+    const ImVec2 size(
+        std::max(S(140.0f),
+                 shell::FlatButtonSize(nullptr, Tr("Open game")).x + S(24.0f)),
+        S(40.0f));
     ImGui::SetCursorPos(ImVec2((width - size.x) * 0.5f, y + S(12.0f)));
     ImGui::BeginDisabled(!can_run);
-    if (shell::FlatButton("##open_first", nullptr, "Open game", style, size)) {
+    if (shell::FlatButton("##open_first", nullptr, Tr("Open game"), style,
+                          size)) {
       Defer([this] { emulator_window_.FileOpen(); });
     }
     ImGui::EndDisabled();
@@ -425,7 +432,7 @@ void AppShell::DrawRecentTitles() {
 
   ImGui::SetCursorPos(ImVec2(margin, S(20.0f)));
   shell::PushTitleFont(17.0f);
-  ImGui::TextUnformatted("Recent games");
+  ImGui::TextUnformatted(Tr("Recent games"));
   shell::PopFont();
   ImGui::SetCursorPosY(ImGui::GetCursorPosY() + S(14.0f));
 
@@ -433,11 +440,11 @@ void AppShell::DrawRecentTitles() {
   const ImVec2 header = ImGui::GetCursorScreenPos();
   const float left = ImGui::GetWindowPos().x;
   draw_list->AddText(ImVec2(left + margin, header.y), shell::kColorTextSoft,
-                     "Name");
+                     Tr("Name"));
   draw_list->AddText(ImVec2(left + path_x, header.y), shell::kColorTextSoft,
-                     "File");
+                     Tr("File"));
   draw_list->AddText(ImVec2(left + time_x, header.y), shell::kColorTextSoft,
-                     "Last played");
+                     Tr("Last played"));
   ImGui::Dummy(ImVec2(1.0f, ImGui::GetTextLineHeight() + S(8.0f)));
   shell::PopFont();
 
@@ -512,11 +519,11 @@ void AppShell::DrawStatusBar(bool in_game) {
   Chip kinect{"Kinect", IM_COL32(0x14, 0x38, 0x4C, 0xFF),
               IM_COL32(0x8D, 0xD3, 0xFA, 0xFF)};
   if (cvars::kinect == "idle") {
-    kinect.text = "Emulated player";
+    kinect.text = Tr("Emulated player");
   } else if (cvars::kinect == "empty") {
-    kinect.text = "Kinect: nobody";
+    kinect.text = Tr("Kinect: nobody");
   } else if (cvars::kinect == "off") {
-    kinect = {"Kinect off", kOffBackground, kOffText};
+    kinect = {Tr("Kinect off"), kOffBackground, kOffText};
   }
   if (DrawChip("##kinect", kinect)) {
     settings_.Open(SettingsView::Page::kKinect);
@@ -540,16 +547,16 @@ void AppShell::DrawStatusBar(bool in_game) {
     settings_.Open(SettingsView::Page::kGraphics);
   }
 
-  if (DrawChip("##vsync", cvars::vsync
-                              ? Chip{"VSync", IM_COL32(0x1D, 0x3A, 0x2C, 0xFF),
-                                     IM_COL32(0x8F, 0xDC, 0xB0, 0xFF)}
-                              : Chip{"No VSync", kOffBackground, kOffText})) {
+  if (DrawChip("##vsync",
+               cvars::vsync ? Chip{"VSync", IM_COL32(0x1D, 0x3A, 0x2C, 0xFF),
+                                   IM_COL32(0x8F, 0xDC, 0xB0, 0xFF)}
+                            : Chip{Tr("No VSync"), kOffBackground, kOffText})) {
     ToggleOption("vsync");
     changed = true;
   }
 
   const std::string& scaling = cvars::postprocess_scaling_and_sharpening;
-  Chip scaling_chip{"Bilinear", kOffBackground, kOffText};
+  Chip scaling_chip{Tr("Bilinear"), kOffBackground, kOffText};
   if (scaling == "fsr" || scaling == "cas") {
     scaling_chip = {scaling == "fsr" ? "FSR 1.0" : "CAS",
                     IM_COL32(0x2D, 0x28, 0x46, 0xFF),
@@ -561,9 +568,9 @@ void AppShell::DrawStatusBar(bool in_game) {
   }
 
   const std::string& antialiasing = cvars::postprocess_antialiasing;
-  Chip antialiasing_chip{"No FXAA", kOffBackground, kOffText};
+  Chip antialiasing_chip{Tr("No FXAA"), kOffBackground, kOffText};
   if (antialiasing == "fxaa" || antialiasing == "fxaa_extreme") {
-    antialiasing_chip = {antialiasing == "fxaa" ? "FXAA" : "FXAA extreme",
+    antialiasing_chip = {antialiasing == "fxaa" ? "FXAA" : Tr("FXAA extreme"),
                          IM_COL32(0x16, 0x3A, 0x3B, 0xFF),
                          IM_COL32(0x86, 0xDA, 0xDB, 0xFF)};
   }
@@ -573,9 +580,10 @@ void AppShell::DrawStatusBar(bool in_game) {
   }
 
   if (DrawChip("##sound",
-               cvars::mute ? Chip{"Muted", kOffBackground, kOffText}
-                           : Chip{"Sound on", IM_COL32(0x3A, 0x24, 0x42, 0xFF),
-                                  IM_COL32(0xE0, 0xA9, 0xF2, 0xFF)})) {
+               cvars::mute
+                   ? Chip{Tr("Muted"), kOffBackground, kOffText}
+                   : Chip{Tr("Sound on"), IM_COL32(0x3A, 0x24, 0x42, 0xFF),
+                          IM_COL32(0xE0, 0xA9, 0xF2, 0xFF)})) {
     ToggleOption("mute");
     changed = true;
   }

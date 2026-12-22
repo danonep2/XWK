@@ -14,6 +14,7 @@
 
 #include "xenia/app/emulator_window.h"
 #include "xenia/base/hash.h"
+#include "xenia/base/i18n.h"
 #include "xenia/base/png_utils.h"
 #include "xenia/base/system.h"
 #include "xenia/hid/input_system.h"
@@ -306,7 +307,7 @@ static dword_result_t XamShowMessageBoxUi(
   }
 
   if (buttons.empty()) {
-    buttons.push_back("OK");
+    buttons.push_back(Tr("OK"));
   }
 
   X_RESULT result;
@@ -567,14 +568,14 @@ dword_result_t XamShowDeviceSelectorUI_entry(
 
   kernel_state()->xam_state()->SetUIActive(true);
 
-  std::string title = "Select storage device";
-  std::string desc = "Choose a storage device for this game's content.";
+  std::string title = Tr("Select storage device");
+  std::string desc = Tr("Choose a storage device for this game's content.");
 
   std::vector<std::string> buttons;
   for (auto& device_info : devices) {
     buttons.push_back(to_utf8(device_info->name));
   }
-  buttons.push_back("Cancel");
+  buttons.push_back(Tr("Cancel"));
 
   const Emulator* emulator = kernel_state()->emulator();
   xe::ui::ImGuiDrawer* imgui_drawer = emulator->imgui_drawer();
@@ -601,10 +602,10 @@ dword_result_t XamShowNuiDeviceSelectorUI_entry(
 }
 DECLARE_XAM_EXPORT1(XamShowNuiDeviceSelectorUI, kUI, kSketchy);
 
-std::string disc_title = "Disc Read Error";
-std::string disc_desc =
+constexpr const char* disc_title = TrMark("Disc Read Error");
+constexpr const char* disc_desc = TrMark(
     "There's been an issue reading content from the game disc.\nThis is "
-    "likely caused by bad or unimplemented file IO calls.";
+    "likely caused by bad or unimplemented file IO calls.");
 
 dword_result_t XamShowDirtyDiscErrorUI_entry(dword_t user_index) {
   // uses XamIsDataCenterMode & XamShowAndWaitForMessageBoxEx, same as
@@ -619,8 +620,10 @@ dword_result_t XamShowDirtyDiscErrorUI_entry(dword_t user_index) {
   xe::ui::ImGuiDrawer* imgui_drawer = emulator->imgui_drawer();
   xeXamDispatchDialog<ui::MessageBoxDialog>(
       [&]() {
-        return new ui::MessageBoxDialog(imgui_drawer, disc_title, disc_desc,
-                                        {"OK"}, 0);
+        std::string title = Tr(disc_title);
+        std::string desc = Tr(disc_desc);
+        return new ui::MessageBoxDialog(imgui_drawer, title, desc, {Tr("OK")},
+                                        0);
       },
       [](ui::MessageBoxDialog*) -> X_RESULT { return X_ERROR_SUCCESS; }, 0);
   return X_ERROR_SUCCESS;
@@ -643,8 +646,10 @@ dword_result_t XamShowNuiDirtyDiscErrorUI_entry(dword_t tracking_id) {
   xe::ui::ImGuiDrawer* imgui_drawer = emulator->imgui_drawer();
   xeXamDispatchDialog<ui::MessageBoxDialog>(
       [&]() {
-        return new ui::MessageBoxDialog(imgui_drawer, disc_title, disc_desc,
-                                        {"OK"}, 0);
+        std::string title = Tr(disc_title);
+        std::string desc = Tr(disc_desc);
+        return new ui::MessageBoxDialog(imgui_drawer, title, desc, {Tr("OK")},
+                                        0);
       },
       [](ui::MessageBoxDialog*) -> X_RESULT { return X_ERROR_SUCCESS; }, 0);
   return X_ERROR_SUCCESS;
@@ -782,7 +787,7 @@ dword_result_t XamShowMarketplaceUIEx_entry(dword_t user_index, dword_t ui_type,
   switch (ui_type) {
     case X_MARKETPLACE_ENTRYPOINT::ContentList:
     default:
-      buttons.push_back("OK");
+      buttons.push_back(Tr("OK"));
       break;
     case X_MARKETPLACE_ENTRYPOINT::ContentItem:
       if (is_xbla_unlock_offer) {
@@ -793,7 +798,7 @@ dword_result_t XamShowMarketplaceUIEx_entry(dword_t user_index, dword_t ui_type,
         buttons.push_back("Yes");
         buttons.push_back("No");
       } else {
-        buttons.push_back("OK");
+        buttons.push_back(Tr("OK"));
       }
       break;
   }
@@ -860,7 +865,7 @@ dword_result_t XamShowMarketplaceDownloadItemsUI_entry(
 
   std::string title = "Xbox Marketplace";
   std::string desc = "";
-  std::vector<std::string> buttons = {"OK"};
+  std::vector<std::string> buttons = {Tr("OK")};
 
   switch (ui_type) {
     case X_MARKETPLACE_DOWNLOAD_ITEMS_ENTRYPOINTS::FREEITEMS:
@@ -982,14 +987,14 @@ bool xeDrawProfileContent(xe::ui::ImGuiDrawer* imgui_drawer,
     ImGui::BeginGroup();
     {
       ImGui::TextUnformatted(
-          fmt::format("User: {}\n", account->GetGamertagString()).c_str());
+          TrFormat("User: {}", account->GetGamertagString()).c_str());
       ImGui::TextUnformatted(fmt::format("XUID: {:016X}  \n", xuid).c_str());
       if (is_signed_in) {
         ImGui::TextColored(
             ImVec4(0.4f, 0.9f, 0.4f, 1.0f), "%s",
-            fmt::format("Assigned to slot: {}\n", user_index + 1).c_str());
+            TrFormat("Assigned to slot: {}", user_index + 1).c_str());
       } else {
-        ImGui::TextUnformatted(fmt::format("Profile is not signed in").c_str());
+        ImGui::TextUnformatted(Tr("Profile is not signed in"));
       }
     }
     ImGui::EndGroup();
