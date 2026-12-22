@@ -6,6 +6,8 @@ name: Windows (x86-64)
 # emulated player works.
 on:
   workflow_dispatch:
+  # Called by Create_release.yml, which is manual only too.
+  workflow_call:
 
 permissions:
   contents: read

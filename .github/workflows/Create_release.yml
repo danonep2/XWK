@@ -1,0 +1,108 @@
+name: Create release
+
+# Manual only: run it from the Actions tab ("Run workflow") or with
+# `gh workflow run Create_release.yml -f version=0.1.0`. Nothing else starts it.
+#
+# It builds the Windows version from main and publishes a GitHub release with
+# it, tagged v<version>. The description of the release is
+# docs/releases/v<version>.md, which must be on main before the run.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, without the "v" (needs docs/releases/v<version>.md)'
+        required: true
+        default: '0.1.0'
+        type: string
+      prerelease:
+        description: 'Mark as a pre-release'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+# Not the name of this workflow: the build it calls uses that one.
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check version and notes
+    runs-on: ubuntu-latest
+
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |-
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are created from main, not from $GITHUB_REF."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::The version must look like 0.1.0 or 0.1.0-beta.1."
+            exit 1
+          fi
+          TAG="v$VERSION"
+          if [ ! -s "docs/releases/$TAG.md" ]; then
+            echo "::error::docs/releases/$TAG.md is missing. Write the notes first."
+            exit 1
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            echo "::error::The tag $TAG already exists."
+            exit 1
+          fi
+          if gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
+              --json tagName --jq '.[].tagName' | grep -Fxq -- "$TAG"; then
+            echo "::error::The release $TAG already exists."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Windows (x86-64)
+    needs: check
+    uses: ./.github/workflows/Windows_x86.yml
+
+  release:
+    name: Publish release
+    needs: [check, build-windows]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |-
+          ASSET="xwk_${TAG}_windows_x64.7z"
+          mv release_assets/xwk_windows.7z "$ASSET"
+          gh release create "$TAG" "$ASSET" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "XWK ${TAG#v}" \
+            --notes-file "docs/releases/$TAG.md" \
+            --prerelease="$PRERELEASE"
