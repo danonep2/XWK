@@ -10,6 +10,8 @@
 #ifndef XENIA_CPU_XEX_MODULE_H_
 #define XENIA_CPU_XEX_MODULE_H_
 
+#include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 #include "xenia/base/mapped_memory.h"
@@ -294,6 +296,12 @@ class XexModule : public xe::cpu::Module {
   std::string image_sha_str_;
   XexInfoCache info_cache_;
 };
+
+// XWK: decrypts and decompresses the executable image of a whole XEX2 file in
+// the host memory, to read its resources without loading the title. The image
+// starts at the load address of the file. Returns false if it's not supported
+// or damaged.
+bool ReadXex2Image(std::span<const uint8_t> file, std::vector<uint8_t>& image);
 
 }  // namespace cpu
 }  // namespace xe

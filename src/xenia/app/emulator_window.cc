@@ -190,7 +190,9 @@ EmulatorWindow::EmulatorWindow(Emulator* emulator,
       imgui_drawer_(
           std::make_unique<ui::ImGuiDrawer>(window_.get(), kZOrderImGui)),
       display_config_game_config_load_callback_(
-          new DisplayConfigGameConfigLoadCallback(*emulator, *this)) {
+          new DisplayConfigGameConfigLoadCallback(*emulator, *this)),
+      game_library_(emulator->storage_root() / "games.toml",
+                    emulator->storage_root() / "title_icons") {
   base_title_ = std::string(kBaseTitle) +
 #ifdef DEBUG
 #if _NO_DEBUG_HEAP == 1
@@ -304,6 +306,7 @@ void EmulatorWindow::OnEmulatorInitialized() {
 
   emulator_initialized_ = true;
   FindMissingTitleIcons();
+  game_library_.Refresh();
   UpdateTitle();
 
   if (cvars::kinect_check) {
@@ -1996,6 +1999,7 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
 }
 
 void EmulatorWindow::SaveRecentlyLaunchedTitles() {
+  ++recent_titles_version_;
   // Serialize to toml
   auto toml_table = toml::table();
 

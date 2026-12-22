@@ -21,6 +21,7 @@ namespace app {
 namespace shell {
 
 const char* const kIconFolder = "M3 6h6l2 2h10v11H3z";
+const char* const kIconRefresh = "M19.5 14a8 8 0 1 1-1-6.5M19.5 3.5V8H15";
 const char* const kIconStop = "M6 6h12v12H6z";
 const char* const kIconCamera =
     "M4 8h4l1.5-2h5L16 8h4v11H4zM12 16.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";

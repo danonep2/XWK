@@ -40,6 +40,7 @@ constexpr ImU32 kColorNotice = IM_COL32(0xE3, 0xB7, 0x65, 0xFF);
 
 // Icons, as SVG path data in a 24x24 box, drawn as lines.
 extern const char* const kIconFolder;
+extern const char* const kIconRefresh;
 extern const char* const kIconStop;
 extern const char* const kIconCamera;
 extern const char* const kIconFullscreen;

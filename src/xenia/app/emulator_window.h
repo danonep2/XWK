@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 
+#include "xenia/app/game_library.h"
 #include "xenia/app/profile_dialogs.h"
 #include "xenia/emulator.h"
 #include "xenia/gpu/command_processor.h"
@@ -323,6 +324,9 @@ class EmulatorWindow {
   std::unique_ptr<ProfileConfigDialog> profile_config_dialog_;
 
   std::vector<RecentTitleEntry> recently_launched_titles_;
+  // XWK: changes with the list above.
+  uint32_t recent_titles_version_ = 0;
+  GameLibrary game_library_;
 };
 
 }  // namespace app

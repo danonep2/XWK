@@ -499,6 +499,10 @@ void SettingsView::BuildGeneral() {
   fullscreen.get = [this] {
     return BoolText(emulator_window_.window()->IsFullscreen());
   };
+  Row games_folder =
+      PathRow("Games folder", "Its games are listed in the main window",
+              "games_folder", true, "None");
+  games_folder.changed = [this] { emulator_window_.game_library_.Refresh(); };
   page(Page::kGeneral).sections = {
       {"Window",
        {fullscreen,
@@ -519,14 +523,15 @@ void SettingsView::BuildGeneral() {
                   Applies::kNextStart),
         PathRow("Custom font", "Leave empty to use the font of XWK",
                 "custom_font_path", false, ".ttf file", Applies::kNextStart),
-        SliderRow("Recent games", "How many are listed in the main window",
+        SliderRow("Recent games", "How many are remembered",
                   "recent_titles_entry_amount", 0, 30, "%d", true),
         SwitchRow("Achievement notifications", "Shown over the game",
                   "show_achievement_notification"),
         PathRow("Notification sound", "", "notification_sound_path", false,
                 ".wav file")}},
       {"Games",
-       {SwitchRow("Apply patches", "Community fixes for each game",
+       {games_folder,
+        SwitchRow("Apply patches", "Community fixes for each game",
                   "apply_patches", Applies::kNextStart),
         SwitchRow("Allow plugins", "Loads the plugins in the plugins folder",
                   "allow_plugins", Applies::kNextStart),

@@ -26,7 +26,9 @@
 #include "xenia/base/string.h"
 #include "xenia/config.h"
 #include "xenia/gpu/graphics_system.h"
+#include "xenia/ui/file_picker.h"
 
+DECLARE_path(games_folder);
 DECLARE_string(kinect);
 DECLARE_int32(draw_resolution_scale_x);
 DECLARE_int32(recent_titles_entry_amount);
@@ -78,6 +80,16 @@ void ToggleOption(const char* name) {
   cvar::IConfigVar* variable = cvar_access::Find(name);
   cvar_access::Apply(
       variable, cvar_access::Current(variable) == "true" ? "false" : "true");
+}
+
+// To compare paths, that ignore the case on Windows.
+std::string PathKey(const std::filesystem::path& path) {
+  const std::string key = xe::path_to_utf8(path.lexically_normal());
+#if XE_PLATFORM_WIN32
+  return xe::utf8::lower_ascii(key);
+#else
+  return key;
+#endif  // XE_PLATFORM_WIN32
 }
 
 struct Chip {
@@ -262,7 +274,7 @@ void AppShell::OnDraw(ImGuiIO& io) {
           ImVec2(io.DisplaySize.x,
                  std::max(1.0f, io.DisplaySize.y - top_height - status_height)),
           ImGuiChildFlags_NavFlattened);
-      DrawRecentTitles();
+      DrawGames();
       ImGui::EndChild();
       ImGui::SetCursorPos(ImVec2(0.0f, io.DisplaySize.y - status_height));
       DrawStatusBar(false);
@@ -374,67 +386,259 @@ void AppShell::DrawTopBar(bool in_game) {
   }
 }
 
-void AppShell::DrawRecentTitles() {
+void AppShell::UpdateGames() {
+  const GameLibrary& library = emulator_window_.game_library_;
+  const uint32_t library_version = library.version();
+  if (library_version == listed_library_version_ &&
+      emulator_window_.recent_titles_version_ == listed_recent_version_ &&
+      cvars::recent_titles_entry_amount == listed_recent_amount_ &&
+      cvars::games_folder == listed_folder_) {
+    return;
+  }
+  listed_library_version_ = library_version;
+  listed_recent_version_ = emulator_window_.recent_titles_version_;
+  listed_recent_amount_ = cvars::recent_titles_entry_amount;
+  listed_folder_ = cvars::games_folder;
+  // The icons that were missing may have been read.
+  std::erase_if(title_icons_, [](const auto& icon) { return !icon.second; });
+
+  const std::string folder_key =
+      listed_folder_.empty() ? "" : PathKey(listed_folder_ / "");
+  const auto folder_file = [this](const std::filesystem::path& path) {
+    const std::filesystem::path relative =
+        path.lexically_relative(listed_folder_);
+    return xe::path_to_utf8(relative.empty() ? path : relative);
+  };
+
+  folder_games_.clear();
+  other_games_.clear();
+  std::map<std::string, size_t> folder_indices;
+  for (const GameLibrary::Game& game : library.games()) {
+    folder_indices.emplace(PathKey(game.path), folder_games_.size());
+    folder_games_.push_back(
+        {game.path, game.name, folder_file(game.path), game.title_id, 0});
+  }
+
   const std::vector<RecentTitleEntry>& titles =
       emulator_window_.recently_launched_titles_;
   const size_t count = std::min(
       titles.size(), size_t(std::max(cvars::recent_titles_entry_amount, 0)));
-  const bool can_run = emulator_window_.emulator_initialized_;
-  ImDrawList* draw_list = ImGui::GetWindowDrawList();
-  const float width = ImGui::GetContentRegionAvail().x;
-
-  if (!count) {
-    const ImVec2 available = ImGui::GetContentRegionAvail();
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float icon_size = S(56.0f);
-    float y = std::max(S(20.0f), available.y * 0.5f - S(110.0f));
-    shell::DrawIcon(draw_list, shell::kIconPlayer,
-                    ImVec2(origin.x + (width - icon_size) * 0.5f, origin.y + y),
-                    icon_size, shell::kColorAccent);
-    y += icon_size + S(14.0f);
-    auto centered = [&](const char* text, ImU32 color) {
-      draw_list->AddText(
-          ImVec2(origin.x + (width - ImGui::CalcTextSize(text).x) * 0.5f,
-                 origin.y + y),
-          color, text);
-      y += ImGui::GetTextLineHeight() + S(6.0f);
-    };
-    shell::PushTitleFont(20.0f);
-    centered(Tr("Open a game to start"), shell::kColorText);
-    shell::PopFont();
-    centered(
-        Tr("The games you play are listed here. You can also drop a file."),
-        shell::kColorTextSoft);
-    shell::ButtonStyle style;
-    style.background = shell::kColorAccent;
-    style.hover = shell::kColorAccent;
-    style.text = shell::kColorOnAccent;
-    style.bold = true;
-    const ImVec2 size(
-        std::max(S(140.0f),
-                 shell::FlatButtonSize(nullptr, Tr("Open game")).x + S(24.0f)),
-        S(40.0f));
-    ImGui::SetCursorPos(ImVec2((width - size.x) * 0.5f, y + S(12.0f)));
-    ImGui::BeginDisabled(!can_run);
-    if (shell::FlatButton("##open_first", nullptr, Tr("Open game"), style,
-                          size)) {
-      Defer([this] { emulator_window_.FileOpen(); });
+  for (size_t i = 0; i < count; ++i) {
+    const RecentTitleEntry& title = titles[i];
+    const std::string key = PathKey(title.path_to_file);
+    const auto it = folder_indices.find(key);
+    if (it != folder_indices.end()) {
+      folder_games_[it->second].last_run_time = title.last_run_time;
+      continue;
     }
-    ImGui::EndDisabled();
+    ListedGame game = {title.path_to_file,
+                       title.title_name.empty()
+                           ? xe::path_to_utf8(title.path_to_file.filename())
+                           : title.title_name,
+                       xe::path_to_utf8(title.path_to_file), title.title_id,
+                       title.last_run_time};
+    // In the folder, but of a kind of file that isn't searched, or not found
+    // yet.
+    if (!folder_key.empty() && key.starts_with(folder_key)) {
+      game.file = folder_file(game.path);
+      folder_games_.push_back(std::move(game));
+    } else {
+      other_games_.push_back(std::move(game));
+    }
+  }
+  // The last played first, then the others by name.
+  std::ranges::stable_sort(
+      folder_games_, [](const ListedGame& a, const ListedGame& b) {
+        if (a.last_run_time != b.last_run_time) {
+          return a.last_run_time > b.last_run_time;
+        }
+        return xe::utf8::lower_ascii(a.name) < xe::utf8::lower_ascii(b.name);
+      });
+}
+
+void AppShell::ChooseGamesFolder() {
+  auto file_picker = ui::FilePicker::Create();
+  file_picker->set_mode(ui::FilePicker::Mode::kOpen);
+  file_picker->set_type(ui::FilePicker::Type::kDirectory);
+  file_picker->set_multi_selection(false);
+  file_picker->set_title(Tr("Games folder"));
+  if (!file_picker->Show(emulator_window_.window())) {
+    return;
+  }
+  const auto folders = file_picker->selected_files();
+  if (folders.empty()) {
+    return;
+  }
+  cvar_access::Apply(cvar_access::Find("games_folder"),
+                     xe::path_to_utf8(folders.front()));
+  config::SaveConfig();
+  emulator_window_.game_library_.Refresh();
+}
+
+void AppShell::DrawGames() {
+  UpdateGames();
+  const GameLibrary& library = emulator_window_.game_library_;
+
+  if (listed_folder_.empty()) {
+    if (other_games_.empty()) {
+      DrawNoGames();
+      return;
+    }
+    DrawGamesHeader(Tr("Recent games"), "", true);
+    DrawGameRows(other_games_);
     return;
   }
 
+  std::string detail = xe::path_to_utf8(listed_folder_);
+  if (library.is_reading()) {
+    const uint32_t found = library.found_count();
+    detail = found ? TrFormat("Reading {} of {}...",
+                              std::min(library.read_count() + 1, found), found)
+                   : std::string(Tr("Reading the folder..."));
+  }
+  DrawGamesHeader(Tr("Games"), detail, true);
+  if (!folder_games_.empty()) {
+    DrawGameRows(folder_games_);
+  } else if (!library.is_reading()) {
+    ImGui::SetCursorPosX(S(20.0f));
+    ImGui::PushTextWrapPos(ImGui::GetWindowWidth() - S(20.0f));
+    ImGui::TextDisabled(
+        "%s", library.is_folder_missing()
+                  ? Tr("This folder wasn't found.")
+                  : Tr("No games in this folder. XWK looks for .iso and .zar "
+                       "files, and for folders with a default.xex."));
+    ImGui::PopTextWrapPos();
+    ImGui::Dummy(ImVec2(1.0f, S(12.0f)));
+  }
+  if (!other_games_.empty()) {
+    ImGui::PushID("other");
+    DrawGamesHeader(Tr("Outside the folder"), "", false);
+    DrawGameRows(other_games_);
+    ImGui::PopID();
+  }
+}
+
+void AppShell::DrawNoGames() {
+  ImDrawList* draw_list = ImGui::GetWindowDrawList();
+  const ImVec2 available = ImGui::GetContentRegionAvail();
+  const ImVec2 origin = ImGui::GetCursorScreenPos();
+  const float width = available.x;
+  const float icon_size = S(56.0f);
+  float y = std::max(S(20.0f), available.y * 0.5f - S(110.0f));
+  shell::DrawIcon(draw_list, shell::kIconPlayer,
+                  ImVec2(origin.x + (width - icon_size) * 0.5f, origin.y + y),
+                  icon_size, shell::kColorAccent);
+  y += icon_size + S(14.0f);
+  auto centered = [&](const char* text, ImU32 color) {
+    draw_list->AddText(
+        ImVec2(origin.x + (width - ImGui::CalcTextSize(text).x) * 0.5f,
+               origin.y + y),
+        color, text);
+    y += ImGui::GetTextLineHeight() + S(6.0f);
+  };
+  shell::PushTitleFont(20.0f);
+  centered(Tr("No games yet"), shell::kColorText);
+  shell::PopFont();
+  centered(Tr("Choose the folder with your games, or open or drop a file."),
+           shell::kColorTextSoft);
+
+  shell::ButtonStyle folder_style;
+  folder_style.background = shell::kColorAccent;
+  folder_style.hover = shell::kColorAccent;
+  folder_style.text = shell::kColorOnAccent;
+  folder_style.bold = true;
+  shell::ButtonStyle open_style;
+  open_style.background = shell::kColorControl;
+  const float gap = S(10.0f);
+  const float height = S(40.0f);
+  const char* const folder_text = Tr("Choose games folder");
+  const char* const open_text = Tr("Open game");
+  // The first one is bold, so wider.
+  const float folder_width =
+      shell::FlatButtonSize(nullptr, folder_text).x + S(40.0f);
+  const float open_width =
+      shell::FlatButtonSize(nullptr, open_text).x + S(24.0f);
+  ImGui::SetCursorPos(
+      ImVec2(std::max(0.0f, (width - folder_width - gap - open_width) * 0.5f),
+             y + S(12.0f)));
+  ImGui::BeginDisabled(!emulator_window_.emulator_initialized_);
+  if (shell::FlatButton("##choose_first", nullptr, folder_text, folder_style,
+                        ImVec2(folder_width, height))) {
+    Defer([this] { ChooseGamesFolder(); });
+  }
+  ImGui::SameLine(0.0f, gap);
+  if (shell::FlatButton("##open_first", nullptr, open_text, open_style,
+                        ImVec2(open_width, height))) {
+    Defer([this] { emulator_window_.FileOpen(); });
+  }
+  ImGui::EndDisabled();
+}
+
+void AppShell::DrawGamesHeader(const char* title, const std::string& detail,
+                               bool has_folder_buttons) {
+  const float margin = S(20.0f);
+  const float height = S(34.0f);
+  const float y = ImGui::GetCursorPosY() + S(14.0f);
+  const float width = ImGui::GetContentRegionAvail().x;
+  ImGui::SetCursorPos(ImVec2(0.0f, y));
+  const ImVec2 origin = ImGui::GetCursorScreenPos();
+  ImDrawList* draw_list = ImGui::GetWindowDrawList();
+
+  float right = width - margin;
+  if (has_folder_buttons) {
+    const bool has_folder = !listed_folder_.empty();
+    const char* const text =
+        has_folder ? Tr("Change folder") : Tr("Choose games folder");
+    shell::ButtonStyle style;
+    style.background = shell::kColorControl;
+    const ImVec2 size(shell::FlatButtonSize(shell::kIconFolder, text).x,
+                      height);
+    ImGui::BeginDisabled(!emulator_window_.emulator_initialized_);
+    right -= size.x;
+    ImGui::SetCursorPos(ImVec2(right, y));
+    if (shell::FlatButton("##folder", shell::kIconFolder, text, style, size)) {
+      Defer([this] { ChooseGamesFolder(); });
+    }
+    if (has_folder) {
+      right -= height + S(8.0f);
+      ImGui::SetCursorPos(ImVec2(right, y));
+      ImGui::BeginDisabled(emulator_window_.game_library_.is_reading());
+      if (shell::FlatButton("##refresh", shell::kIconRefresh, nullptr, style,
+                            ImVec2(height, height))) {
+        Defer([this] { emulator_window_.game_library_.Refresh(); });
+      }
+      ImGui::EndDisabled();
+      shell::ItemTooltip(Tr("Look for new games"));
+    }
+    ImGui::EndDisabled();
+  }
+
+  shell::PushTitleFont(17.0f);
+  const float title_width = ImGui::CalcTextSize(title).x;
+  draw_list->AddText(
+      ImVec2(origin.x + margin,
+             origin.y + (height - ImGui::GetTextLineHeight()) * 0.5f),
+      shell::kColorText, title);
+  shell::PopFont();
+  const float detail_x = margin + title_width + S(14.0f);
+  shell::PushSmallFont();
+  shell::DrawTextAt(
+      draw_list,
+      ImVec2(origin.x + detail_x,
+             origin.y + (height - ImGui::GetTextLineHeight()) * 0.5f + S(1.0f)),
+      shell::kColorTextSoft, detail, right - detail_x - S(14.0f));
+  shell::PopFont();
+  ImGui::SetCursorPos(ImVec2(0.0f, y + height + S(10.0f)));
+}
+
+void AppShell::DrawGameRows(const std::vector<ListedGame>& games) {
+  ImDrawList* draw_list = ImGui::GetWindowDrawList();
+  const float width = ImGui::GetContentRegionAvail().x;
   const float margin = S(20.0f);
   const float time_width = S(160.0f);
   const float name_width = std::floor((width - margin * 2.0f) * 0.42f);
   const float path_x = margin + name_width;
   const float time_x = width - margin - time_width;
-
-  ImGui::SetCursorPos(ImVec2(margin, S(20.0f)));
-  shell::PushTitleFont(17.0f);
-  ImGui::TextUnformatted(Tr("Recent games"));
-  shell::PopFont();
-  ImGui::SetCursorPosY(ImGui::GetCursorPosY() + S(14.0f));
 
   shell::PushSmallFont();
   const ImVec2 header = ImGui::GetCursorScreenPos();
@@ -450,17 +654,15 @@ void AppShell::DrawRecentTitles() {
 
   const float row_height = S(68.0f);
   const float text_offset = (row_height - ImGui::GetTextLineHeight()) * 0.5f;
-  ImGui::BeginDisabled(!can_run);
-  for (size_t i = 0; i < count; ++i) {
-    const RecentTitleEntry& title = titles[i];
+  ImGui::BeginDisabled(!emulator_window_.emulator_initialized_);
+  for (size_t i = 0; i < games.size(); ++i) {
+    const ListedGame& game = games[i];
     ImGui::PushID(int(i));
     ImGui::SetCursorPosX(0.0f);
     const ImVec2 min = ImGui::GetCursorScreenPos();
     if (ImGui::InvisibleButton("##title", ImVec2(width, row_height),
                                ImGuiButtonFlags_EnableNav)) {
-      Defer([this, path = title.path_to_file] {
-        emulator_window_.RunTitle(path);
-      });
+      Defer([this, path = game.path] { emulator_window_.RunTitle(path); });
     }
     if (ImGui::IsItemHovered()) {
       draw_list->AddRectFilled(min, ImVec2(min.x + width, min.y + row_height),
@@ -471,7 +673,7 @@ void AppShell::DrawRecentTitles() {
     const float tile = S(44.0f);
     const ImVec2 tile_min(min.x + margin, min.y + (row_height - tile) * 0.5f);
     const ImVec2 tile_max(tile_min.x + tile, tile_min.y + tile);
-    if (ui::ImmediateTexture* icon = GetTitleIcon(title.title_id)) {
+    if (ui::ImmediateTexture* icon = GetTitleIcon(game.title_id)) {
       draw_list->AddImageRounded(reinterpret_cast<ImTextureID>(icon), tile_min,
                                  tile_max, ImVec2(0.0f, 0.0f),
                                  ImVec2(1.0f, 1.0f), IM_COL32_WHITE, S(8.0f));
@@ -486,17 +688,15 @@ void AppShell::DrawRecentTitles() {
     }
 
     const float name_x = margin + tile + S(14.0f);
-    const std::string path = xe::path_to_utf8(title.path_to_file);
     shell::DrawTextAt(draw_list, ImVec2(min.x + name_x, min.y + text_offset),
-                      shell::kColorText,
-                      title.title_name.empty()
-                          ? xe::path_to_utf8(title.path_to_file.filename())
-                          : title.title_name,
-                      path_x - name_x - S(12.0f));
+                      shell::kColorText, game.name, path_x - name_x - S(12.0f));
     shell::DrawTextAt(draw_list, ImVec2(min.x + path_x, min.y + text_offset),
-                      shell::kColorTextSoft, path, time_x - path_x - S(12.0f));
+                      shell::kColorTextSoft, game.file,
+                      time_x - path_x - S(12.0f));
     shell::DrawTextAt(draw_list, ImVec2(min.x + time_x, min.y + text_offset),
-                      shell::kColorTextSoft, FormatLastRun(title.last_run_time),
+                      shell::kColorTextSoft,
+                      game.last_run_time ? FormatLastRun(game.last_run_time)
+                                         : std::string(Tr("Never")),
                       time_width);
     ImGui::PopID();
   }

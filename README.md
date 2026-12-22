@@ -56,7 +56,9 @@ Xenia Canary).
 .\build\bin\Windows\Release\xwk.exe "path\to\game.iso"
 ```
 
-The main window lists the games you played. **Settings** has every option in categories, with a
+**Choose games folder** in the main window lists the games of a folder and its subfolders: `.iso`
+and `.zar` files, and folders with a `default.xex`. Their names and images are read from the
+files. The games you played that are somewhere else are listed below them. **Settings** has every option in categories, with a
 search, and says which ones need a restart or the next game. While a game runs, move the mouse
 to show the bars with **Stop game**, **Screenshot** and **Settings**. Options can also be passed
 on the command line (`--name=value`), which wins over the saved settings.

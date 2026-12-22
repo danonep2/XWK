@@ -2041,5 +2041,145 @@ bool XexModule::FindSaveRest() {
   return true;
 }
 
+namespace {
+
+bool ReadXex2ImageWithKey(std::span<const uint8_t> file,
+                          const xex2_security_info& security,
+                          const xex2_opt_file_format_info& format,
+                          const uint8_t* key, std::vector<uint8_t>& image) {
+  const auto* header = reinterpret_cast<const xex2_header*>(file.data());
+  const std::span<const uint8_t> stored = file.subspan(header->header_size);
+
+  // Decryption works in blocks of 16 bytes.
+  std::vector<uint8_t> body(xe::align<size_t>(stored.size(), 16));
+  std::memcpy(body.data(), stored.data(), stored.size());
+  if (format.encryption_type == XEX_ENCRYPTION_NORMAL) {
+    uint8_t session_key[16];
+    aes_decrypt_buffer(key, reinterpret_cast<const uint8_t*>(security.aes_key),
+                       16, session_key, 16);
+    std::vector<uint8_t> decrypted(body.size());
+    aes_decrypt_buffer(session_key, body.data(), body.size(), decrypted.data(),
+                       decrypted.size());
+    body = std::move(decrypted);
+  } else if (format.encryption_type != XEX_ENCRYPTION_NONE) {
+    return false;
+  }
+
+  image.assign(security.image_size, 0);
+  switch (format.compression_type) {
+    case XEX_COMPRESSION_NONE:
+      std::memcpy(image.data(), body.data(),
+                  std::min(image.size(), stored.size()));
+      break;
+
+    case XEX_COMPRESSION_BASIC: {
+      const uint32_t block_count = (format.info_size - 8) / 8;
+      size_t source = 0;
+      size_t destination = 0;
+      for (uint32_t i = 0; i < block_count; ++i) {
+        const auto& block = format.compression_info.basic.blocks[i];
+        const size_t size = block.data_size;
+        if (size > stored.size() - source ||
+            size > image.size() - destination) {
+          return false;
+        }
+        std::memcpy(image.data() + destination, body.data() + source, size);
+        source += size;
+        destination += size + size_t(block.zero_size);
+        if (destination > image.size()) {
+          return false;
+        }
+      }
+    } break;
+
+    case XEX_COMPRESSION_NORMAL: {
+      std::vector<uint8_t> compressed;
+      compressed.reserve(stored.size());
+      xex2_compressed_block_info block =
+          format.compression_info.normal.first_block;
+      size_t offset = 0;
+      while (block.block_size) {
+        const size_t size = block.block_size;
+        if (size < sizeof(block) || size > stored.size() - offset) {
+          return false;
+        }
+        const uint8_t* const data = body.data() + offset;
+        // Also fails with the wrong key.
+        sha1::SHA1 sha;
+        uint8_t digest[sizeof(block.block_hash)];
+        sha.processBytes(data, size);
+        sha.finalize(digest);
+        if (std::memcmp(digest, block.block_hash, sizeof(digest))) {
+          return false;
+        }
+        std::memcpy(&block, data, sizeof(block));
+        size_t position = sizeof(block);
+        while (position + 2 <= size) {
+          const size_t chunk = (data[position] << 8) | data[position + 1];
+          position += 2;
+          if (!chunk) {
+            break;
+          }
+          if (chunk > size - position) {
+            return false;
+          }
+          compressed.insert(compressed.end(), data + position,
+                            data + position + chunk);
+          position += chunk;
+        }
+        offset += size;
+      }
+      if (lzx_decompress(
+              compressed.data(), compressed.size(), image.data(), image.size(),
+              format.compression_info.normal.window_size, nullptr, 0)) {
+        return false;
+      }
+    } break;
+
+    default:
+      return false;
+  }
+  return image.size() >= 2 && image[0] == 'M' && image[1] == 'Z';
+}
+
+}  // namespace
+
+bool ReadXex2Image(std::span<const uint8_t> file, std::vector<uint8_t>& image) {
+  // Larger than any title, to not allocate the memory asked by a damaged file.
+  constexpr uint32_t kMaxImageSize = 512 * 1024 * 1024;
+
+  const auto* header = reinterpret_cast<const xex2_header*>(file.data());
+  if (file.size() < sizeof(xex2_header) || header->magic != kXEX2Signature ||
+      header->header_size > file.size() ||
+      header->header_count >
+          (file.size() - sizeof(xex2_header)) / sizeof(xex2_opt_header) ||
+      header->security_offset > header->header_size ||
+      header->header_size - header->security_offset <
+          sizeof(xex2_security_info)) {
+    return false;
+  }
+  const auto* security = reinterpret_cast<const xex2_security_info*>(
+      file.data() + header->security_offset);
+  void* format_address = nullptr;
+  if (security->image_size > kMaxImageSize ||
+      !XexModule::GetOptHeader(header, XEX_HEADER_FILE_FORMAT_INFO,
+                               &format_address)) {
+    return false;
+  }
+  const auto* format =
+      static_cast<const xex2_opt_file_format_info*>(format_address);
+  const size_t format_offset =
+      reinterpret_cast<const uint8_t*>(format) - file.data();
+  if (format_offset > header->header_size ||
+      header->header_size - format_offset < 8 || format->info_size < 8 ||
+      format->info_size > header->header_size - format_offset) {
+    return false;
+  }
+  return ReadXex2ImageWithKey(file, *security, *format, xe_xex2_retail_key,
+                              image) ||
+         ReadXex2ImageWithKey(file, *security, *format, xe_xex2_devkit_key,
+                              image);
+}
+
 }  // namespace cpu
 }  // namespace xe
