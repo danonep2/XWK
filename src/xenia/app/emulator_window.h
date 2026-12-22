@@ -11,6 +11,7 @@
 #define XENIA_APP_EMULATOR_WINDOW_H_
 
 #include <memory>
+#include <span>
 #include <string>
 
 #include "xenia/app/profile_dialogs.h"
@@ -19,7 +20,6 @@
 #include "xenia/ui/imgui_dialog.h"
 #include "xenia/ui/imgui_drawer.h"
 #include "xenia/ui/immediate_drawer.h"
-#include "xenia/ui/menu_item.h"
 #include "xenia/ui/presenter.h"
 #include "xenia/ui/window.h"
 #include "xenia/ui/window_listener.h"
@@ -29,14 +29,15 @@
 namespace xe {
 namespace app {
 
-class ConsoleSettingsDialog;
+class AppShell;
 class ContentListDialog;
-class KinectCheckDialog;
 
 struct RecentTitleEntry {
   std::string title_name;
   std::filesystem::path path_to_file;
   std::time_t last_run_time;
+  // XWK: to find its icon. 0 if unknown, in lists saved by older versions.
+  uint32_t title_id = 0;
 };
 
 class EmulatorWindow {
@@ -101,12 +102,13 @@ class EmulatorWindow {
                  const xe::ui::RawImage& image);
 
   void ToggleProfilesConfigDialog();
-  void ToggleXMPConfigDialog();
-  // XWK: Kinect > Check Kinect (only while no game runs).
-  void ToggleKinectCheckDialog();
-  void CloseKinectCheckDialog();
-  void ToggleConsoleSettingsDialog();
   void ToggleContentListDialog();
+
+  // XWK: turns off the Kinect check, that would leave the camera on.
+  void PrepareForExit();
+  // XWK: closes XWK and starts it again.
+  void Restart();
+  bool restart_requested() const { return restart_requested_; }
 
   void SetHotkeysState(bool enabled) { disable_hotkeys_ = !enabled; }
 
@@ -152,6 +154,10 @@ class EmulatorWindow {
   };
 
  private:
+  // The interface of the window.
+  friend class AppShell;
+  friend class SettingsView;
+
   class EmulatorWindowListener final : public ui::WindowListener,
                                        public ui::WindowInputListener {
    public:
@@ -164,6 +170,7 @@ class EmulatorWindow {
     void OnKeyDown(ui::KeyEvent& e) override;
 
     void OnMouseDown(ui::MouseEvent& e) override;
+    void OnMouseMove(ui::MouseEvent& e) override;
     void OnMouseUp(ui::MouseEvent& e) override;
 
     void OnUsbDeviceChanged(bool is_arrival) override;
@@ -214,32 +221,6 @@ class EmulatorWindow {
         installation_entries_;
   };
 
-  class DisplayConfigDialog final : public ui::ImGuiDialog {
-   public:
-    DisplayConfigDialog(ui::ImGuiDrawer* imgui_drawer,
-                        EmulatorWindow& emulator_window)
-        : ui::ImGuiDialog(imgui_drawer), emulator_window_(emulator_window) {}
-
-   protected:
-    void OnDraw(ImGuiIO& io) override;
-
-   private:
-    EmulatorWindow& emulator_window_;
-  };
-
-  class XMPConfigDialog final : public ui::ImGuiDialog {
-   public:
-    XMPConfigDialog(ui::ImGuiDrawer* imgui_drawer,
-                    EmulatorWindow& emulator_window)
-        : ui::ImGuiDialog(imgui_drawer), emulator_window_(emulator_window) {}
-
-   protected:
-    void OnDraw(ImGuiIO& io) override;
-
-   private:
-    EmulatorWindow& emulator_window_;
-  };
-
   explicit EmulatorWindow(Emulator* emulator,
                           ui::WindowedAppContext& app_context, uint32_t width,
                           uint32_t height);
@@ -281,9 +262,9 @@ class EmulatorWindow {
   void CpuBreakIntoHostDebugger();
   void GpuTraceFrame();
   void GpuClearCaches();
-  void ToggleDisplayConfigDialog();
   void ToggleControllerVibration();
-  void ShowCompatibility();
+  void CycleAntialiasing();
+  void CycleScalingEffect();
   void ShowFAQ();
   void ShowBuildCommit();
 
@@ -293,16 +274,22 @@ class EmulatorWindow {
   void GamepadHotKeys();
   void ToggleGPUSetting(gpu::GPUSetting setting);
   void CycleReadbackResolve();
-  void DisplayHotKeysConfig();
 
   static std::string CanonicalizeFileExtension(
       const std::filesystem::path& path);
 
   void RunPreviouslyPlayedTitle();
-  void FillRecentlyLaunchedTitlesMenu(xe::ui::MenuItem* recent_menu);
   void LoadRecentlyLaunchedTitles();
   void AddRecentlyLaunchedTitle(std::filesystem::path path_to_file,
-                                std::string title_name);
+                                std::string title_name, uint32_t title_id);
+  void SaveRecentlyLaunchedTitles();
+
+  // XWK: icons of the recent titles, copied from the titles when they run.
+  std::filesystem::path GetTitleIconPath(uint32_t title_id) const;
+  void SaveTitleIcon(uint32_t title_id, std::span<const uint8_t> icon);
+  // Takes the missing icons from the signed in profiles, that have the ones of
+  // the titles played with them.
+  void FindMissingTitleIcons();
 
   void ClearDialogs();
 
@@ -327,15 +314,13 @@ class EmulatorWindow {
 
   std::atomic<bool> frame_rate_update_pending_ = false;
 
-  std::unique_ptr<DisplayConfigDialog> display_config_dialog_;
-  std::unique_ptr<ConsoleSettingsDialog> console_settings_dialog_;
+  bool restart_requested_ = false;
+
+  std::unique_ptr<AppShell> shell_;
   std::unique_ptr<ContentListDialog> content_list_dialog_;
   // Storing pointers and toggling dialog state is useful for broadcasting
   // messages back to guest.
   std::unique_ptr<ProfileConfigDialog> profile_config_dialog_;
-
-  std::unique_ptr<XMPConfigDialog> xmp_config_dialog_;
-  std::unique_ptr<KinectCheckDialog> kinect_check_dialog_;
 
   std::vector<RecentTitleEntry> recently_launched_titles_;
 };

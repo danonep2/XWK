@@ -56,6 +56,11 @@ Xenia Canary).
 .\build\bin\Windows\Release\xwk.exe "path\to\game.iso"
 ```
 
+The main window lists the games you played. **Settings** has every option in categories, with a
+search, and says which ones need a restart or the next game. While a game runs, move the mouse
+to show the bars with **Stop game**, **Screenshot** and **Settings**. Options can also be passed
+on the command line (`--name=value`), which wins over the saved settings.
+
 Settings are stored in `xwk.config.toml`. In portable mode (a
 `portable.txt` file next to the executable, as in a build folder) settings, profiles and saves
 stay next to the executable; otherwise they go to `Documents\XWK`. Discord rich presence is off

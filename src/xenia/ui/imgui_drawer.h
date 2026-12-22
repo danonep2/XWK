@@ -10,6 +10,7 @@
 #ifndef XENIA_UI_IMGUI_DRAWER_H_
 #define XENIA_UI_IMGUI_DRAWER_H_
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -46,7 +47,7 @@ void TitleIcon(ImmediateTexture* icon, ImVec2 size = default_image_icon_size);
 ImVec2 DialogButtonSize();
 // Right-aligns the next `count` dialog buttons on this line.
 void RightAlignDialogButtons(int count);
-// Green when primary, grey otherwise.
+// Blue when primary, grey otherwise.
 bool DialogButton(const char* label, bool primary);
 
 class ImGuiDrawer : public WindowInputListener, public UIDrawer {
@@ -99,10 +100,20 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   float GetFontSize() const { return font_size_; }
   float GetTitleFontSize() const { return font_size_ + kTitleFontSizeIncrease; }
 
+  // XWK: the heavier font for titles, for PushFont. Null, which keeps the
+  // current font, when there's none.
+  ImFont* GetTitleFont() const { return title_font_; }
+
   void LoadInputSystem(hid::InputSystem* input_system);
   void SetGuideButtonAction(std::function<void(uint8_t)> func);
 
   bool IsAnyDialogOpen() const { return !dialogs_.empty(); };
+  // XWK: ignores one dialog, the main window interface.
+  bool IsAnyDialogOpenExcept(const ImGuiDialog* ignored) const {
+    return std::ranges::any_of(dialogs_, [ignored](const ImGuiDialog* dialog) {
+      return dialog != ignored;
+    });
+  }
 
  protected:
   void OnKeyDown(KeyEvent& e) override;
@@ -121,7 +132,7 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   void Initialize();
   void InitializeFonts(const float font_size);
   bool LoadCustomFont(ImGuiIO& io, ImFontConfig& font_config, float font_size);
-  // Tahoma on Windows, the fontconfig monospace match on Linux.
+  // Segoe UI on Windows, the fontconfig monospace match on Linux.
   bool LoadSystemFont(ImGuiIO& io, ImFontConfig& font_config, float font_size);
   void LoadJapaneseFont(ImGuiIO& io, float font_size);
 
@@ -194,6 +205,7 @@ class ImGuiDrawer : public WindowInputListener, public UIDrawer {
   bool are_notifications_enabled_ = true;
 
   float font_size_ = 0.0f;
+  ImFont* title_font_ = nullptr;
 };
 
 }  // namespace ui

@@ -6,16 +6,14 @@
  ******************************************************************************
  */
 
-#include "xenia/app/kinect_check_dialog.h"
-
-#include "xenia/config.h"
-#include "xenia/kernel/kinect/nui_hle.h"
+#include "xenia/app/kinect_check_panel.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 
 #include "third_party/imgui/imgui.h"
+#include "xenia/app/shell_widgets.h"
 #include "xenia/base/cvar.h"
 #include "xenia/base/logging.h"
 
@@ -24,10 +22,10 @@ DECLARE_string(kinect);
 namespace xe {
 namespace app {
 
+using kernel::kinect::Joint;
 using kernel::kinect::kBones;
 using kernel::kinect::kImageHeight;
 using kernel::kinect::kImageWidth;
-using kernel::kinect::Joint;
 using kernel::kinect::SensorImages;
 using kernel::kinect::Skeleton;
 using kernel::kinect::SkeletonSource;
@@ -36,7 +34,7 @@ namespace {
 
 // Silhouette colors per player index, as bright as the games draw them.
 constexpr uint8_t kPlayerColors[7][3] = {
-    {0, 0, 0},     {85, 255, 0},  {0, 200, 255}, {255, 60, 200},
+    {0, 0, 0},     {85, 255, 0},  {0, 200, 255},   {255, 60, 200},
     {255, 150, 0}, {255, 230, 0}, {120, 120, 255},
 };
 
@@ -53,41 +51,56 @@ constexpr float kFarthest = 3.5f;
 const ImVec4 kGood(0.45f, 0.9f, 0.35f, 1.0f);
 const ImVec4 kWarn(1.0f, 0.75f, 0.25f, 1.0f);
 
+template <typename... Args>
+void ColoredText(const ImVec4& color, const char* format, Args... args) {
+  ImGui::PushStyleColor(ImGuiCol_Text, color);
+  ImGui::TextWrapped(format, args...);
+  ImGui::PopStyleColor();
+}
+
 }  // namespace
 
-KinectCheckDialog::KinectCheckDialog(ui::ImGuiDrawer* imgui_drawer,
-                                     std::function<void()> on_closed)
-    : ui::ImGuiDialog(imgui_drawer), on_closed_(std::move(on_closed)) {
-  // Start with the sensor the games get: the camera with kinect=real.
+KinectCheckPanel::KinectCheckPanel(ui::ImGuiDrawer* imgui_drawer)
+    : imgui_drawer_(imgui_drawer) {}
+
+KinectCheckPanel::~KinectCheckPanel() { Stop(true); }
+
+void KinectCheckPanel::Start() {
+  // The camera, unless the games get the emulated player.
   StartSensor(cvars::kinect == "real" || cvars::kinect == "auto");
 }
 
-KinectCheckDialog::~KinectCheckDialog() { StopSensor(); }
-
-void KinectCheckDialog::StartSensor(bool real) {
-  StopSensor();
+void KinectCheckPanel::StartSensor(bool real) {
+  Stop(true);
+  on_ = true;
   want_real_ = real;
-  status_ = real ? "Starting the Kinect 360..." : "Starting the emulated player...";
+  status_ =
+      real ? "Starting the Kinect 360..." : "Starting the emulated player...";
   starting_ = std::async(std::launch::async, [real] {
     return real ? kernel::kinect::CreateRealSource()
                 : kernel::kinect::CreateStandingSource();
   });
 }
 
-void KinectCheckDialog::SetGameSensor(bool real) {
-  kernel::kinect::SetModeSetting(real ? "auto" : "idle");
-  config::SaveConfig();
-  XELOGI("Kinect check: games will get {}",
-         real ? "the Kinect 360 (kinect = auto)"
-              : "the emulated player (kinect = idle)");
-}
-
-void KinectCheckDialog::StopSensor() {
-  if (starting_.valid()) {
-    source_ = starting_.get();
+void KinectCheckPanel::Stop(bool wait) {
+  if (stopping_.valid() && (wait || on_)) {
+    stopping_.get();
   }
-  if (source_) {
-    // The real source turns the camera off in its destructor.
+  if (!on_) {
+    return;
+  }
+  on_ = false;
+  // The real source turns the camera off in its destructor.
+  if (starting_.valid()) {
+    stopping_ = std::async(std::launch::async,
+                           [starting = std::move(starting_)]() mutable {
+                             starting.get().reset();
+                             XELOGI("Kinect check: sensor stopped");
+                           });
+    if (wait) {
+      stopping_.get();
+    }
+  } else if (source_) {
     source_.reset();
     XELOGI("Kinect check: sensor stopped");
   }
@@ -95,7 +108,7 @@ void KinectCheckDialog::StopSensor() {
   shown_sequence_ = UINT64_MAX;
 }
 
-bool KinectCheckDialog::SensorReady() {
+bool KinectCheckPanel::SensorReady() {
   if (starting_.valid() && starting_.wait_for(std::chrono::seconds(0)) ==
                                std::future_status::ready) {
     source_ = starting_.get();
@@ -113,11 +126,13 @@ bool KinectCheckDialog::SensorReady() {
   return source_ != nullptr;
 }
 
-bool KinectCheckDialog::UploadTexture(
+bool KinectCheckPanel::UploadTexture(
     std::unique_ptr<ui::ImmediateTexture>& texture,
     const std::vector<uint8_t>& rgba) {
-  ui::ImmediateDrawer* drawer = imgui_drawer()->immediate_drawer();
-  if (!drawer) return false;
+  ui::ImmediateDrawer* drawer = imgui_drawer_->immediate_drawer();
+  if (!drawer) {
+    return false;
+  }
   if (texture &&
       drawer->UpdateTexture(texture.get(), 0, 0, kImageWidth, kImageHeight,
                             rgba.data(), kImageWidth * 4)) {
@@ -129,11 +144,11 @@ bool KinectCheckDialog::UploadTexture(
   return texture != nullptr;
 }
 
-void KinectCheckDialog::UpdateTextures() {
+void KinectCheckPanel::UpdateTextures() {
   skeletons_ = source_->Latest();
   // Textures belong to the drawer that made them; it changes with the
   // presenter.
-  ui::ImmediateDrawer* drawer = imgui_drawer()->immediate_drawer();
+  ui::ImmediateDrawer* drawer = imgui_drawer_->immediate_drawer();
   if (drawer != texture_drawer_) {
     camera_texture_.reset();
     silhouette_texture_.reset();
@@ -141,7 +156,9 @@ void KinectCheckDialog::UpdateTextures() {
     shown_sequence_ = UINT64_MAX;
   }
   const std::shared_ptr<const SensorImages> images = source_->LatestImages();
-  if (!images || images->sequence == shown_sequence_) return;
+  if (!images || images->sequence == shown_sequence_) {
+    return;
+  }
   shown_sequence_ = images->sequence;
 
   const uint32_t n = kImageWidth * kImageHeight;
@@ -163,7 +180,8 @@ void KinectCheckDialog::UpdateTextures() {
 
     // Silhouettes over a dim depth image of the room, for framing.
     uint8_t* s = &silhouette_rgba_[i * 4];
-    const uint8_t player = have_player ? std::min<uint8_t>(images->player[i], 6) : 0;
+    const uint8_t player =
+        have_player ? std::min<uint8_t>(images->player[i], 6) : 0;
     if (player) {
       s[0] = kPlayerColors[player][0];
       s[1] = kPlayerColors[player][1];
@@ -181,21 +199,28 @@ void KinectCheckDialog::UpdateTextures() {
   UploadTexture(silhouette_texture_, silhouette_rgba_);
 }
 
-void KinectCheckDialog::DrawImage(View view) {
-  const ImVec2 size{float(kImageWidth), float(kImageHeight)};
-  ui::ImmediateTexture* texture = view == View::kCamera
+void KinectCheckPanel::DrawImage(ImVec2 size) {
+  ui::ImmediateTexture* texture = view_ == View::kCamera
                                       ? camera_texture_.get()
                                       : silhouette_texture_.get();
-  if (!texture) {
+  if (!on_ || !source_ || !texture) {
+    const ImVec2 min = ImGui::GetCursorScreenPos();
     ImGui::Dummy(size);
-    const ImVec2 p = ImGui::GetItemRectMin();
-    ImGui::GetWindowDrawList()->AddText(ImVec2(p.x + 12, p.y + 12),
-                                        IM_COL32(200, 200, 200, 255),
-                                        "Waiting for the first image...");
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(min, ImVec2(min.x + size.x, min.y + size.y),
+                        shell::kColorWindow, shell::S(6.0f));
+    const float icon_size = shell::S(56.0f);
+    shell::DrawIcon(draw, shell::kIconPlayer,
+                    ImVec2(min.x + (size.x - icon_size) * 0.5f,
+                           min.y + (size.y - icon_size) * 0.5f),
+                    icon_size, shell::kColorSwitchOff);
     return;
   }
+  const float scale = size.x / float(kImageWidth);
   ImGui::Image(reinterpret_cast<ImTextureID>(texture), size);
-  if (view != View::kCamera) return;
+  if (view_ != View::kCamera) {
+    return;
+  }
 
   // The skeleton over the camera image: green = tracked, yellow = inferred.
   const ImVec2 origin = ImGui::GetItemRectMin();
@@ -204,46 +229,44 @@ void KinectCheckDialog::DrawImage(View view) {
     ImVec2 points[kernel::kinect::kJointCount];
     for (uint32_t j = 0; j < kernel::kinect::kJointCount; j++) {
       float u = 0, v = 0;
-      if (s.joints[j].z > 0.1f) source_->ToImage(s.joints[j], u, v);
-      points[j] = ImVec2(origin.x + u, origin.y + v);
+      if (s.joints[j].z > 0.1f) {
+        source_->ToImage(s.joints[j], u, v);
+      }
+      points[j] = ImVec2(origin.x + u * scale, origin.y + v * scale);
     }
     for (const auto& bone : kBones) {
-      const bool tracked =
-          s.joint_tracked[bone[0]] && s.joint_tracked[bone[1]];
-      draw->AddLine(points[bone[0]], points[bone[1]],
-                    tracked ? IM_COL32(80, 255, 80, 255)
-                            : IM_COL32(255, 210, 60, 255),
-                    3.0f);
+      const bool tracked = s.joint_tracked[bone[0]] && s.joint_tracked[bone[1]];
+      draw->AddLine(
+          points[bone[0]], points[bone[1]],
+          tracked ? IM_COL32(80, 255, 80, 255) : IM_COL32(255, 210, 60, 255),
+          std::max(2.0f, 3.0f * scale));
     }
     for (uint32_t j = 0; j < kernel::kinect::kJointCount; j++) {
-      draw->AddCircleFilled(points[j], j == kHead ? 7.0f : 4.5f,
+      draw->AddCircleFilled(points[j], (j == kHead ? 7.0f : 4.5f) * scale,
                             s.joint_tracked[j] ? IM_COL32(255, 255, 255, 255)
                                                : IM_COL32(255, 210, 60, 255));
     }
   }
 }
 
-void KinectCheckDialog::DrawFraming() {
-  ImGui::Separator();
+void KinectCheckPanel::DrawFraming() {
   if (skeletons_.empty()) {
-    ImGui::TextColored(kWarn,
-                       "Nobody tracked: stand in front of the sensor, facing "
-                       "it, with the whole body in view.");
+    ColoredText(kWarn,
+                "Nobody tracked: stand in front of the sensor, facing "
+                "it, with the whole body in view.");
     return;
   }
   const Skeleton& s = skeletons_[0];
-  ImGui::TextColored(kGood, "Player tracked (%zu in view).", skeletons_.size());
+  ColoredText(kGood, "Player tracked (%zu in view).", skeletons_.size());
 
   const float distance = s.joints[kHipCenter].z;
   if (distance < kNearest) {
-    ImGui::TextColored(kWarn, "Distance: %.1f m - too close, step back.",
-                       distance);
+    ColoredText(kWarn, "Distance: %.1f m - too close, step back.", distance);
   } else if (distance > kFarthest) {
-    ImGui::TextColored(kWarn, "Distance: %.1f m - too far, come closer.",
-                       distance);
+    ColoredText(kWarn, "Distance: %.1f m - too far, come closer.", distance);
   } else {
-    ImGui::TextColored(kGood, "Distance: %.1f m - good (%.1f to %.1f m).",
-                       distance, kNearest, kFarthest);
+    ColoredText(kGood, "Distance: %.1f m - good (%.1f to %.1f m).", distance,
+                kNearest, kFarthest);
   }
 
   float u, v;
@@ -254,18 +277,16 @@ void KinectCheckDialog::DrawFraming() {
   source_->ToImage(s.joints[kFootRight], ur, vr);
   const float bottom = kImageHeight - 8.0f;
   const bool feet_in = vl <= bottom && vr <= bottom &&
-                       s.joint_tracked[kFootLeft] && s.joint_tracked[kFootRight];
+                       s.joint_tracked[kFootLeft] &&
+                       s.joint_tracked[kFootRight];
   if (head_in && feet_in) {
-    ImGui::TextColored(kGood, "Head and feet in view.");
+    ColoredText(kGood, "Head and feet in view.");
   } else if (!head_in && !feet_in) {
-    ImGui::TextColored(kWarn,
-                       "Head and feet cut off: step back from the sensor.");
+    ColoredText(kWarn, "Head and feet cut off: step back from the sensor.");
   } else if (!head_in) {
-    ImGui::TextColored(kWarn,
-                       "Head cut off: tilt the sensor up, or step back.");
+    ColoredText(kWarn, "Head cut off: tilt the sensor up, or step back.");
   } else {
-    ImGui::TextColored(kWarn,
-                       "Feet cut off: tilt the sensor down, or step back.");
+    ColoredText(kWarn, "Feet cut off: tilt the sensor down, or step back.");
   }
 
   float hu, hv;
@@ -273,67 +294,79 @@ void KinectCheckDialog::DrawFraming() {
   const float offset = (hu - kImageWidth * 0.5f) / (kImageWidth * 0.5f);
   if (std::fabs(offset) > 0.25f) {
     // Image left is the player's right: the camera faces the player.
-    ImGui::TextColored(kWarn, "Off centre: move to your %s.",
-                       offset < 0 ? "left" : "right");
+    ColoredText(kWarn, "Off centre: move to your %s.",
+                offset < 0 ? "left" : "right");
   } else {
-    ImGui::TextColored(kGood, "Centred.");
+    ColoredText(kGood, "Centred.");
   }
 }
 
-void KinectCheckDialog::OnDraw(ImGuiIO& io) {
-  ImGui::SetNextWindowPos(ImVec2(40, 40), ImGuiCond_FirstUseEver);
-  bool open = true;
-  if (ImGui::Begin("Check Kinect###xwk_kinect_check", &open,
-                   ImGuiWindowFlags_NoCollapse |
-                       ImGuiWindowFlags_AlwaysAutoResize)) {
-    const bool ready = SensorReady();
+void KinectCheckPanel::Draw(float width) {
+  const bool ready = on_ && SensorReady();
+  if (ready) {
+    UpdateTextures();
+  }
 
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Source:");
-    ImGui::SameLine();
-    // The choice is also the sensor the games get (cvar "kinect", saved).
-    if (ImGui::RadioButton("Kinect 360", want_real_) && !want_real_) {
-      SetGameSensor(true);
-      StartSensor(true);
-    }
-    ImGui::SameLine();
-    if (ImGui::RadioButton("Emulated player", !want_real_) && want_real_) {
-      SetGameSensor(false);
-      StartSensor(false);
-    }
-    if (!ready && !starting_.valid() && want_real_) {
-      ImGui::SameLine();
-      if (ImGui::Button("Retry")) StartSensor(true);
-    }
+  const float gap = shell::S(18.0f);
+  // Half of the camera image size, or less in a narrow window.
+  const float image_width = std::min(shell::S(320.0f), width * 0.5f);
+  const ImVec2 image_size(image_width, std::round(image_width * 0.75f));
+
+  ImGui::BeginGroup();
+  DrawImage(image_size);
+  ImGui::EndGroup();
+  ImGui::SameLine(0.0f, gap);
+
+  ImGui::BeginGroup();
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width - image_width - gap);
+  shell::PushTitleFont(16.0f);
+  ImGui::TextUnformatted("Check Kinect");
+  shell::PopFont();
+  ImGui::PushStyleColor(ImGuiCol_Text, shell::kColorTextSoft);
+  if (on_) {
     ImGui::TextWrapped("%s", status_.c_str());
+  } else {
+    ImGui::TextWrapped(
+        "See what the sensor sees, to place it and to frame the play area. It "
+        "turns off when you leave this page or start a game.");
+  }
+  ImGui::PopStyleColor();
+  ImGui::Dummy(ImVec2(0.0f, shell::S(4.0f)));
 
-    if (ready) {
-      UpdateTextures();
-      if (ImGui::BeginTabBar("##kinect_views")) {
-        if (ImGui::BeginTabItem("Camera and skeleton")) {
-          DrawImage(View::kCamera);
-          ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem("Silhouettes")) {
-          DrawImage(View::kSilhouette);
-          ImGui::EndTabItem();
-        }
-        ImGui::EndTabBar();
-      }
-      DrawFraming();
-    } else if (starting_.valid()) {
-      ImGui::TextUnformatted("Loading the pose model and opening the camera...");
+  shell::ButtonStyle style;
+  style.background = shell::kColorControl;
+  if (!on_) {
+    shell::ButtonStyle primary;
+    primary.background = shell::kColorAccent;
+    primary.hover = shell::kColorAccent;
+    primary.text = shell::kColorOnAccent;
+    primary.bold = true;
+    if (shell::FlatButton("##start", nullptr, "Turn on sensor", primary)) {
+      Start();
     }
-    ImGui::TextDisabled(
-        "The sensor is turned off when this window closes or a game starts.");
+  } else {
+    if (ready) {
+      DrawFraming();
+      ImGui::Dummy(ImVec2(0.0f, shell::S(4.0f)));
+      const bool camera = view_ == View::kCamera;
+      if (shell::FlatButton("##view", nullptr,
+                            camera ? "Show silhouettes" : "Show camera",
+                            style)) {
+        view_ = camera ? View::kSilhouette : View::kCamera;
+      }
+      ImGui::SameLine(0.0f, shell::S(8.0f));
+    } else if (!starting_.valid()) {
+      if (shell::FlatButton("##retry", nullptr, "Try again", style)) {
+        Start();
+      }
+      ImGui::SameLine(0.0f, shell::S(8.0f));
+    }
+    if (shell::FlatButton("##stop", nullptr, "Turn off", style)) {
+      Stop(false);
+    }
   }
-  ImGui::End();
-
-  if (!open) {
-    StopSensor();
-    Close();
-    if (on_closed_) on_closed_();
-  }
+  ImGui::PopTextWrapPos();
+  ImGui::EndGroup();
 }
 
 }  // namespace app

@@ -613,6 +613,44 @@ bool EmulatorApp::OnInitialize() {
   return true;
 }
 
+#if XE_PLATFORM_WIN32
+// XWK: starts XWK again with the config that has just been saved. Of the launch
+// options, keeps only the ones that locate the config: the others would hide
+// the settings changed by the user.
+static void StartNewInstance() {
+  int argument_count = 0;
+  LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argument_count);
+  if (!arguments) {
+    XELOGE("Unable to restart: can't get the launch options");
+    return;
+  }
+  std::wstring command_line =
+      L"\"" + xe::filesystem::GetExecutablePath().wstring() + L"\"";
+  for (int i = 1; i < argument_count; ++i) {
+    const std::wstring_view argument = arguments[i];
+    if (argument.starts_with(L"--config=") ||
+        argument.starts_with(L"--portable") ||
+        argument.starts_with(L"--storage_root=")) {
+      command_line += L" \"";
+      command_line += argument;
+      command_line += L"\"";
+    }
+  }
+  LocalFree(arguments);
+
+  STARTUPINFOW startup_info = {};
+  startup_info.cb = sizeof(startup_info);
+  PROCESS_INFORMATION process_info = {};
+  if (!CreateProcessW(nullptr, command_line.data(), nullptr, nullptr, FALSE, 0,
+                      nullptr, nullptr, &startup_info, &process_info)) {
+    XELOGE("Unable to restart: error {}", GetLastError());
+    return;
+  }
+  CloseHandle(process_info.hThread);
+  CloseHandle(process_info.hProcess);
+}
+#endif  // XE_PLATFORM_WIN32
+
 void EmulatorApp::OnDestroy() {
   ShutdownEmulatorThreadFromUIThread();
 
@@ -627,9 +665,20 @@ void EmulatorApp::OnDestroy() {
   // Write all cvar overrides to the config.
   config::SaveConfig();
 
+  if (emulator_window_) {
+    emulator_window_->PrepareForExit();
+  }
+
   // XWK: the quick exit below skips the kernel destructor; turn the Kinect
   // camera off first.
   xe::kernel::kinect::Shutdown();
+
+#if XE_PLATFORM_WIN32
+  // Everything the new instance uses has been saved and closed above.
+  if (emulator_window_ && emulator_window_->restart_requested()) {
+    StartNewInstance();
+  }
+#endif  // XE_PLATFORM_WIN32
 
   // TODO(DrChat): Remove this code and do a proper exit.
   XELOGI("Cheap-skate exit!");

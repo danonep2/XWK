@@ -9,8 +9,6 @@
 
 #include "xenia/app/emulator_window.h"
 
-#include <regex>
-
 #include "third_party/imgui/imgui.h"
 #include "third_party/stb/stb_image_write.h"
 #if defined(__clang__)
@@ -22,9 +20,8 @@
 #pragma clang diagnostic pop
 #endif
 
-#include "xenia/app/console_settings_dialog.h"
+#include "xenia/app/app_shell.h"
 #include "xenia/app/content_list_dialog.h"
-#include "xenia/app/kinect_check_dialog.h"
 #include "xenia/base/assert.h"
 #include "xenia/base/clock.h"
 #include "xenia/base/cvar.h"
@@ -61,8 +58,9 @@ DECLARE_bool(debug);
 DECLARE_string(hid);
 
 DEFINE_bool(kinect_check, false,
-            "Open Kinect > Check Kinect when XWK starts (the camera, the "
-            "tracked skeleton and the silhouettes, to frame the play area).",
+            "Open Settings > Kinect with the sensor on when XWK starts (the "
+            "camera, the tracked skeleton and the silhouettes, to frame the "
+            "play area).",
             "Kinect");
 
 DECLARE_bool(guide_button);
@@ -173,7 +171,6 @@ namespace app {
 
 using xe::ui::FileDropEvent;
 using xe::ui::KeyEvent;
-using xe::ui::MenuItem;
 using xe::ui::UIEvent;
 
 using namespace xe::hid;
@@ -224,6 +221,7 @@ std::unique_ptr<EmulatorWindow> EmulatorWindow::Create(
 }
 
 EmulatorWindow::~EmulatorWindow() {
+  shell_.reset();
   // Notify the ImGui drawer that the immediate drawer is being destroyed.
   ShutdownGraphicsSystemPresenterPainting();
 }
@@ -304,11 +302,15 @@ void EmulatorWindow::OnEmulatorInitialized() {
   }
 
   emulator_initialized_ = true;
-  window_->SetMainMenuEnabled(true);
+  FindMissingTitleIcons();
   UpdateTitle();
 
-  // When the user can see that the emulator isn't initializing anymore (the
-  // menu isn't disabled), enter fullscreen if requested.
+  if (cvars::kinect_check) {
+    shell_->CheckKinect();
+  }
+
+  // When the user can see that the emulator isn't initializing anymore, enter
+  // fullscreen if requested.
   if (cvars::fullscreen) {
     SetFullscreen(true);
   }
@@ -343,6 +345,10 @@ void EmulatorWindow::EmulatorWindowListener::OnMouseDown(ui::MouseEvent& e) {
   emulator_window_.OnMouseDown(e);
 }
 
+void EmulatorWindow::EmulatorWindowListener::OnMouseMove(ui::MouseEvent& e) {
+  emulator_window_.shell_->OnMouseMove(e.x(), e.y());
+}
+
 void EmulatorWindow::EmulatorWindowListener::OnMouseUp(ui::MouseEvent& e) {
   emulator_window_.OnMouseUp(e);
 }
@@ -373,268 +379,9 @@ void EmulatorWindow::DisplayConfigGameConfigLoadCallback::PostGameConfigLoad() {
   emulator_window_.ApplyDisplayConfigForCvars();
 }
 
-void EmulatorWindow::DisplayConfigDialog::OnDraw(ImGuiIO& io) {
-  gpu::GraphicsSystem* graphics_system =
-      emulator_window_.emulator_->graphics_system();
-  if (!graphics_system) {
-    return;
-  }
-
-  // In the top-left corner so it's close to the menu bar from where it was
-  // opened.
-  // Origin Y coordinate 20 was taken from the Dear ImGui demo.
-  ImGui::SetNextWindowPos(ImVec2(20, 20), ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize(ImVec2(20, 20), ImGuiCond_FirstUseEver);
-  // Alpha from Dear ImGui tooltips (0.35 from the overlay provides too low
-  // visibility). Translucent so some effect of the changes can still be seen
-  // through it.
-  ImGui::SetNextWindowBgAlpha(0.6f);
-  bool dialog_open = true;
-  if (!ImGui::Begin("Post-processing", &dialog_open,
-                    ImGuiWindowFlags_NoCollapse |
-                        ImGuiWindowFlags_AlwaysAutoResize |
-                        ImGuiWindowFlags_HorizontalScrollbar)) {
-    ImGui::End();
-    Close();
-    return;
-  }
-
-  // Even if the close button has been pressed, still paint everything not to
-  // have one frame with an empty window.
-
-  // Prevent user confusion which has been reported multiple times.
-  ImGui::TextUnformatted("All effects can be used on GPUs of any brand.");
-  ImGui::Spacing();
-
-  gpu::CommandProcessor* command_processor =
-      graphics_system->command_processor();
-  if (command_processor) {
-    if (ImGui::TreeNodeEx(
-            "Anti-aliasing",
-            ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_DefaultOpen)) {
-      gpu::CommandProcessor::SwapPostEffect current_swap_post_effect =
-          command_processor->GetDesiredSwapPostEffect();
-      int new_swap_post_effect_index = int(current_swap_post_effect);
-      ImGui::RadioButton("None", &new_swap_post_effect_index,
-                         int(gpu::CommandProcessor::SwapPostEffect::kNone));
-      ImGui::RadioButton(
-          "NVIDIA Fast Approximate Anti-Aliasing (FXAA) [Normal Quality]",
-          &new_swap_post_effect_index,
-          int(gpu::CommandProcessor::SwapPostEffect::kFxaa));
-      ImGui::RadioButton(
-          "NVIDIA Fast Approximate Anti-Aliasing (FXAA) [Extreme Quality]",
-          &new_swap_post_effect_index,
-          int(gpu::CommandProcessor::SwapPostEffect::kFxaaExtreme));
-      gpu::CommandProcessor::SwapPostEffect new_swap_post_effect =
-          gpu::CommandProcessor::SwapPostEffect(new_swap_post_effect_index);
-      if (current_swap_post_effect != new_swap_post_effect) {
-        command_processor->SetDesiredSwapPostEffect(new_swap_post_effect);
-      }
-
-      // Override the values in the cvars to save them to the config at exit if
-      // the user has set them to anything new.
-      if (GetSwapPostEffectForCvarValue(cvars::postprocess_antialiasing) !=
-          new_swap_post_effect) {
-        OVERRIDE_string(postprocess_antialiasing,
-                        GetCvarValueForSwapPostEffect(new_swap_post_effect));
-      }
-
-      ImGui::TreePop();
-    }
-  }
-
-  ui::Presenter* presenter = graphics_system->presenter();
-  if (presenter) {
-    const ui::Presenter::GuestOutputPaintConfig& current_presenter_config =
-        presenter->GetGuestOutputPaintConfigFromUIThread();
-    ui::Presenter::GuestOutputPaintConfig new_presenter_config =
-        current_presenter_config;
-
-    if (ImGui::TreeNodeEx(
-            "Resampling and sharpening",
-            ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_DefaultOpen)) {
-      // Filtering effect.
-      int new_effect_index = int(new_presenter_config.GetEffect());
-      ImGui::RadioButton(
-          "None / Bilinear", &new_effect_index,
-          int(ui::Presenter::GuestOutputPaintConfig::Effect::kBilinear));
-      ImGui::RadioButton(
-          "AMD FidelityFX Contrast Adaptive Sharpening (CAS)",
-          &new_effect_index,
-          int(ui::Presenter::GuestOutputPaintConfig::Effect::kCas));
-      ImGui::RadioButton(
-          "AMD FidelityFX Super Resolution 1.0 (FSR)", &new_effect_index,
-          int(ui::Presenter::GuestOutputPaintConfig::Effect::kFsr));
-      new_presenter_config.SetEffect(
-          ui::Presenter::GuestOutputPaintConfig::Effect(new_effect_index));
-
-      // effect_description must be one complete, but short enough, sentence per
-      // line, as TextWrapped doesn't work correctly in auto-resizing windows
-      // (in the initial frames, the window becomes extremely tall, and widgets
-      // added after the wrapped text have no effect on the width of the text).
-      const char* effect_description = nullptr;
-      switch (new_presenter_config.GetEffect()) {
-        case ui::Presenter::GuestOutputPaintConfig::Effect::kBilinear:
-          effect_description =
-              "Simple bilinear filtering is done if resampling is needed.\n"
-              "Otherwise, only anti-aliasing is done if enabled, or displaying "
-              "as is.";
-          break;
-        case ui::Presenter::GuestOutputPaintConfig::Effect::kCas:
-          effect_description =
-              "Sharpening and resampling to up to 2x2 to improve the fidelity "
-              "of details.\n"
-              "For scaling by more than 2x2, bilinear stretching is done "
-              "afterwards.";
-          break;
-        case ui::Presenter::GuestOutputPaintConfig::Effect::kFsr:
-          effect_description =
-              "High-quality edge-preserving upscaling to arbitrary target "
-              "resolutions.\n"
-              "For scaling by more than 2x2, multiple upsampling passes are "
-              "done.\n"
-              "If not upscaling, Contrast Adaptive Sharpening (CAS) is used "
-              "instead.";
-          break;
-      }
-      if (effect_description) {
-        ImGui::TextUnformatted(effect_description);
-      }
-
-      if (new_presenter_config.GetEffect() ==
-              ui::Presenter::GuestOutputPaintConfig::Effect::kCas ||
-          new_presenter_config.GetEffect() ==
-              ui::Presenter::GuestOutputPaintConfig::Effect::kFsr) {
-        if (effect_description) {
-          ImGui::Spacing();
-        }
-
-        ImGui::TextUnformatted(
-            "FXAA is highly recommended when using CAS or FSR.");
-
-        ImGui::Spacing();
-
-        // 2 decimal places is more or less enough precision for the sharpness
-        // given the minor visual effect of small changes, the width of the
-        // slider, and readability convenience (2 decimal places is like an
-        // integer percentage). However, because Dear ImGui parses the string
-        // representation of the number and snaps the value to it internally,
-        // 2 decimal places actually offer less precision than the slider itself
-        // does. This is especially prominent in the low range of the non-linear
-        // FSR sharpness reduction slider. 3 decimal places are optimal in this
-        // case.
-
-        if (new_presenter_config.GetEffect() ==
-            ui::Presenter::GuestOutputPaintConfig::Effect::kFsr) {
-          float fsr_sharpness_reduction =
-              new_presenter_config.GetFsrSharpnessReduction();
-          ImGui::TextUnformatted(
-              "FSR sharpness reduction when upscaling (lower is sharper):");
-          const auto label = fmt::format(
-              "{} %%", static_cast<int>(fsr_sharpness_reduction * 100));
-          // Power 2.0 scaling as the reduction is in stops, used in exp2.
-          fsr_sharpness_reduction = sqrt(2.f * fsr_sharpness_reduction);
-          ImGui::SliderFloat(
-              "##FSRSharpnessReduction", &fsr_sharpness_reduction,
-              ui::Presenter::GuestOutputPaintConfig::kFsrSharpnessReductionMin,
-              ui::Presenter::GuestOutputPaintConfig::kFsrSharpnessReductionMax,
-              label.c_str(), ImGuiSliderFlags_NoInput);
-          fsr_sharpness_reduction =
-              .5f * fsr_sharpness_reduction * fsr_sharpness_reduction;
-          ImGui::SameLine();
-          if (ImGui::Button("Reset##ResetFSRSharpnessReduction")) {
-            fsr_sharpness_reduction = ui::Presenter::GuestOutputPaintConfig ::
-                kFsrSharpnessReductionDefault;
-          }
-          new_presenter_config.SetFsrSharpnessReduction(
-              fsr_sharpness_reduction);
-        }
-
-        float cas_additional_sharpness =
-            new_presenter_config.GetCasAdditionalSharpness();
-        ImGui::TextUnformatted(
-            new_presenter_config.GetEffect() ==
-                    ui::Presenter::GuestOutputPaintConfig::Effect::kFsr
-                ? "CAS additional sharpness when not upscaling (higher is "
-                  "sharper):"
-                : "CAS additional sharpness (higher is sharper):");
-        const auto label = fmt::format(
-            "{} %%", static_cast<int>(cas_additional_sharpness * 100));
-        ImGui::SliderFloat(
-            "##CASAdditionalSharpness", &cas_additional_sharpness,
-            ui::Presenter::GuestOutputPaintConfig::kCasAdditionalSharpnessMin,
-            ui::Presenter::GuestOutputPaintConfig::kCasAdditionalSharpnessMax,
-            label.c_str(), ImGuiSliderFlags_NoInput);
-        ImGui::SameLine();
-        if (ImGui::Button("Reset##ResetCASAdditionalSharpness")) {
-          cas_additional_sharpness = ui::Presenter::GuestOutputPaintConfig ::
-              kCasAdditionalSharpnessDefault;
-        }
-        new_presenter_config.SetCasAdditionalSharpness(
-            cas_additional_sharpness);
-
-        // There's no need to expose the setting for the maximum number of FSR
-        // EASU passes as it's largely meaningless if the user doesn't have a
-        // very high-resolution monitor compared to the original image size as
-        // most of the values of the slider will have no effect, and that's just
-        // very fine-grained performance control for a fixed-overhead pass only
-        // for huge screen resolutions.
-      }
-
-      ImGui::TreePop();
-    }
-
-    if (ImGui::TreeNodeEx("Dithering", ImGuiTreeNodeFlags_Framed |
-                                           ImGuiTreeNodeFlags_DefaultOpen)) {
-      bool dither = current_presenter_config.GetDither();
-      ImGui::Checkbox(
-          "Dither the final output to 8bpc to make gradients smoother",
-          &dither);
-      new_presenter_config.SetDither(dither);
-
-      ImGui::TreePop();
-    }
-
-    presenter->SetGuestOutputPaintConfigFromUIThread(new_presenter_config);
-
-    // Override the values in the cvars to save them to the config at exit if
-    // the user has set them to anything new.
-    ui::Presenter::GuestOutputPaintConfig cvars_presenter_config =
-        GetGuestOutputPaintConfigForCvars();
-    if (cvars_presenter_config.GetEffect() !=
-        new_presenter_config.GetEffect()) {
-      OVERRIDE_string(postprocess_scaling_and_sharpening,
-                      GetCvarValueForGuestOutputPaintEffect(
-                          new_presenter_config.GetEffect()));
-    }
-    if (cvars_presenter_config.GetCasAdditionalSharpness() !=
-        new_presenter_config.GetCasAdditionalSharpness()) {
-      OVERRIDE_double(postprocess_ffx_cas_additional_sharpness,
-                      new_presenter_config.GetCasAdditionalSharpness());
-    }
-    if (cvars_presenter_config.GetFsrSharpnessReduction() !=
-        new_presenter_config.GetFsrSharpnessReduction()) {
-      OVERRIDE_double(postprocess_ffx_fsr_sharpness_reduction,
-                      new_presenter_config.GetFsrSharpnessReduction());
-    }
-    if (cvars_presenter_config.GetDither() !=
-        new_presenter_config.GetDither()) {
-      OVERRIDE_bool(postprocess_dither, new_presenter_config.GetDither());
-    }
-  }
-
-  ImGui::End();
-
-  if (!dialog_open) {
-    Close();
-    emulator_window_.ToggleDisplayConfigDialog();
-    // `this` might have been destroyed by ToggleDisplayConfigDialog.
-    return;
-  }
-}
-
 void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
-  ImGui::SetNextWindowPos(ImVec2(20, 20), ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
   ImGui::SetNextWindowSize(ImVec2(20, 20), ImGuiCond_FirstUseEver);
 
   bool dialog_open = true;
@@ -719,292 +466,12 @@ void EmulatorWindow::ContentInstallDialog::OnDraw(ImGuiIO& io) {
   ImGui::End();
 }
 
-void EmulatorWindow::XMPConfigDialog::OnDraw(ImGuiIO& io) {
-  ImGui::SetNextWindowPos(ImVec2(20, 20), ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize(ImVec2(20, 20), ImGuiCond_FirstUseEver);
-
-  bool dialog_open = true;
-  if (!ImGui::Begin(
-          "Audio Player", &dialog_open,
-          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
-    Close();
-    ImGui::End();
-    return;
-  }
-
-  auto audio_player = emulator_window_.emulator_->audio_media_player();
-  if (!audio_player) {
-    ImGui::TextDisabled("Audio player isn't available.");
-  } else if (ImGui::BeginTable("##AudioPlayer", 2,
-                               ImGuiTableFlags_SizingFixedFit)) {
-    using xmp_state = kernel::xam::apps::XmpApp::State;
-    const xmp_state state = audio_player->GetState();
-    const float control_width = ImGui::GetFontSize() * 14.0f;
-    const float button_width = ImGui::GetFontSize() * 5.0f;
-
-    ImGui::TableNextRow();
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Status");
-    ImGui::TableNextColumn();
-    const float control_x = ImGui::GetCursorPosX();
-    ImGui::AlignTextToFramePadding();
-    switch (state) {
-      case xmp_state::kPlaying:
-        ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "Playing");
-        break;
-      case xmp_state::kPaused:
-        ImGui::TextColored(ImVec4(0.95f, 0.80f, 0.35f, 1.0f), "Paused");
-        break;
-      default:
-        ImGui::TextDisabled("Idle");
-        break;
-    }
-    ImGui::SameLine();
-    ImGui::SetCursorPosX(control_x + control_width - button_width);
-    ImGui::BeginDisabled(state == xmp_state::kIdle);
-    if (ImGui::Button(state == xmp_state::kPaused ? "Resume" : "Pause",
-                      ImVec2(button_width, 0.0f))) {
-      if (state == xmp_state::kPaused) {
-        audio_player->Continue();
-      } else {
-        audio_player->Pause();
-      }
-    }
-    ImGui::EndDisabled();
-
-    ImGui::TableNextRow();
-    ImGui::TableNextColumn();
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted("Volume");
-    ImGui::TableNextColumn();
-    int volume_percent =
-        static_cast<int>(audio_player->GetVolume()->load() * 100.0f + 0.5f);
-    ImGui::SetNextItemWidth(control_width);
-    if (ImGui::SliderInt("##Volume", &volume_percent, 0, 100, "%d%%")) {
-      audio_player->SetVolume(volume_percent / 100.0f);
-    }
-
-    ImGui::EndTable();
-  }
-
-  ImGui::End();
-
-  if (!dialog_open) {
-    Close();
-    emulator_window_.xmp_config_dialog_.release();
-    return;
-  }
-}
-
 bool EmulatorWindow::Initialize() {
   window_->AddListener(&window_listener_);
   window_->AddInputListener(&window_listener_, kZOrderEmulatorWindowInput);
 
-  // Main menu.
-  // FIXME: This code is really messy.
-  auto main_menu = MenuItem::Create(MenuItem::Type::kNormal);
-  auto file_menu = MenuItem::Create(MenuItem::Type::kPopup, "&File");
-  auto recent_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Open Recent");
-  auto zar_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Zar Package");
-  FillRecentlyLaunchedTitlesMenu(recent_menu.get());
-  {
-    file_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Open...", "Ctrl+O",
-                         std::bind(&EmulatorWindow::FileOpen, this)));
-    file_menu->AddChild(std::move(recent_menu));
-    file_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Stop Game",
-                         std::bind(&EmulatorWindow::FileClose, this)));
-    file_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    zar_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Create",
-                         std::bind(&EmulatorWindow::CreateZarchive, this)));
-    zar_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Extract",
-                         std::bind(&EmulatorWindow::ExtractZarchive, this)));
-    file_menu->AddChild(std::move(zar_menu));
-    file_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Show content directory...",
-        std::bind(&EmulatorWindow::ShowContentDirectory, this)));
-    file_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    file_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "E&xit", "Alt+F4",
-                         [this]() { window_->RequestClose(); }));
-  }
-  main_menu->AddChild(std::move(file_menu));
-
-  // Profile Menu
-  auto profile_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Profile");
-  {
-    profile_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Show Profile Menu", "",
-        std::bind(&EmulatorWindow::ToggleProfilesConfigDialog, this)));
-  }
-  main_menu->AddChild(std::move(profile_menu));
-
-  // Content Menu
-  auto content_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Content");
-  {
-    content_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Install Content",
-                         std::bind(&EmulatorWindow::InstallContent, this)));
-    content_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Extract Content",
-                         std::bind(&EmulatorWindow::ExtractContent, this, "")));
-    content_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Show Installed Content",
-        std::bind(&EmulatorWindow::ToggleContentListDialog, this)));
-  }
-  main_menu->AddChild(std::move(content_menu));
-
-  // CPU menu.
-  auto cpu_menu = MenuItem::Create(MenuItem::Type::kPopup, "&CPU");
-  {
-    cpu_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Reset Time Scalar", "Numpad *",
-        std::bind(&EmulatorWindow::CpuTimeScalarReset, this)));
-    cpu_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Time Scalar /= 2", "Numpad -",
-        std::bind(&EmulatorWindow::CpuTimeScalarSetHalf, this)));
-    cpu_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Time Scalar *= 2", "Numpad +",
-        std::bind(&EmulatorWindow::CpuTimeScalarSetDouble, this)));
-  }
-#if XE_OPTION_PROFILING
-  cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-  {
-    cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kString,
-                                        "Toggle Profiler &Display", "F3",
-                                        []() { Profiler::ToggleDisplay(); }));
-    cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kString,
-                                        "&Pause/Resume Profiler", "`",
-                                        []() { Profiler::TogglePause(); }));
-  }
-#endif
-  cpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-  {
-    cpu_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Break and Show Guest Debugger",
-        "Pause/Break", std::bind(&EmulatorWindow::CpuBreakIntoDebugger, this)));
-    cpu_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Break into Host Debugger",
-        "Ctrl+Pause/Break",
-        std::bind(&EmulatorWindow::CpuBreakIntoHostDebugger, this)));
-  }
-  main_menu->AddChild(std::move(cpu_menu));
-
-  // GPU menu.
-  auto gpu_menu = MenuItem::Create(MenuItem::Type::kPopup, "&GPU");
-  {
-    gpu_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Trace Frame", "F4",
-                         std::bind(&EmulatorWindow::GpuTraceFrame, this)));
-  }
-  gpu_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-  {
-    gpu_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Clear Runtime Caches", "F5",
-                         std::bind(&EmulatorWindow::GpuClearCaches, this)));
-  }
-  main_menu->AddChild(std::move(gpu_menu));
-
-  // Display menu.
-  auto display_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Display");
-  {
-    display_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Post-processing settings", "F6",
-        std::bind(&EmulatorWindow::ToggleDisplayConfigDialog, this)));
-  }
-  display_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-  {
-    display_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Fullscreen", "F11",
-                         std::bind(&EmulatorWindow::ToggleFullscreen, this)));
-    display_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Toggle FPS &Overlay", "",
-        std::bind(&EmulatorWindow::ToggleFrameRateOverlay, this)));
-    display_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Take Screenshot", "F12",
-                         std::bind(&EmulatorWindow::TakeScreenshot, this)));
-    display_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Reset window size", "",
-                         [this] { window_->ResetLogicalSizeToDefault(); }));
-  }
-  main_menu->AddChild(std::move(display_menu));
-
-  // HID menu.
-  auto hid_menu = MenuItem::Create(MenuItem::Type::kPopup, "&HID");
-  {
-    hid_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Toggle controller vibration", "",
-        std::bind(&EmulatorWindow::ToggleControllerVibration, this)));
-    hid_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Display controller hotkeys", "",
-        std::bind(&EmulatorWindow::DisplayHotKeysConfig, this)));
-  }
-  main_menu->AddChild(std::move(hid_menu));
-
-  // XWK: Kinect menu
-  auto kinect_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Kinect");
-  {
-    kinect_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Check Kinect...", "",
-        std::bind(&EmulatorWindow::ToggleKinectCheckDialog, this)));
-  }
-  main_menu->AddChild(std::move(kinect_menu));
-
-  // XMP menu
-  auto xmp_menu = MenuItem::Create(MenuItem::Type::kPopup, "&XMP");
-  {
-    xmp_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Show XMP Menu", "",
-        std::bind(&EmulatorWindow::ToggleXMPConfigDialog, this)));
-  }
-  main_menu->AddChild(std::move(xmp_menu));
-
-  // Console menu
-  auto console_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Console");
-  {
-    console_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&Open console settings", "",
-        std::bind(&EmulatorWindow::ToggleConsoleSettingsDialog, this)));
-  }
-  main_menu->AddChild(std::move(console_menu));
-
-  // Help menu.
-  auto help_menu = MenuItem::Create(MenuItem::Type::kPopup, "&Help");
-  {
-    help_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "&Documentation...", "F1",
-                         std::bind(&EmulatorWindow::ShowFAQ, this)));
-    help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    help_menu->AddChild(
-        MenuItem::Create(MenuItem::Type::kString, "Game &compatibility...",
-                         std::bind(&EmulatorWindow::ShowCompatibility, this)));
-    help_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Report a &bug...",
-        []() { LaunchWebBrowser(XWK_ISSUES_URL); }));
-    help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    help_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Build commit on GitHub...", "F2",
-        std::bind(&EmulatorWindow::ShowBuildCommit, this)));
-    help_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "Recent changes on GitHub...", []() {
-          LaunchWebBrowser(
-              XWK_REPOSITORY_URL "/compare/" XE_BUILD_COMMIT
-                                 "..." XE_BUILD_BRANCH);
-        }));
-    help_menu->AddChild(MenuItem::Create(MenuItem::Type::kSeparator));
-    help_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, "&About...",
-        []() { LaunchWebBrowser(XWK_REPOSITORY_URL); }));
-  }
-  main_menu->AddChild(std::move(help_menu));
-
-  window_->SetMainMenu(std::move(main_menu));
-
-  window_->SetMainMenuEnabled(false);
+  // The interface is drawn once the graphics system is ready.
+  shell_ = std::make_unique<AppShell>(*this);
 
   UpdateTitle();
 
@@ -1014,10 +481,6 @@ bool EmulatorWindow::Initialize() {
   }
 
   Profiler::SetUserIO(kZOrderProfiler, window_.get(), nullptr, nullptr);
-
-  if (cvars::kinect_check) {
-    ToggleKinectCheckDialog();
-  }
 
   return true;
 }
@@ -1114,7 +577,23 @@ void EmulatorWindow::OnKeyDown(ui::KeyEvent& e) {
     return;
   }
 
+  // Keys typed in a text field aren't shortcuts.
+  if (imgui_drawer_->IsAnyDialogOpen() &&
+      imgui_drawer_->GetIO().WantTextInput) {
+    return;
+  }
+
   switch (e.virtual_key()) {
+    case ui::VirtualKey::kOemComma: {
+      if (!e.is_ctrl_pressed()) {
+        return;
+      }
+      if (shell_->IsSettingsOpen()) {
+        shell_->CloseSettings();
+      } else {
+        shell_->OpenSettings(SettingsView::Page::kGeneral);
+      }
+    } break;
     case ui::VirtualKey::kO: {
       if (!e.is_ctrl_pressed()) {
         return;
@@ -1143,7 +622,7 @@ void EmulatorWindow::OnKeyDown(ui::KeyEvent& e) {
     } break;
 
     case ui::VirtualKey::kF6: {
-      ToggleDisplayConfigDialog();
+      shell_->OpenSettings(SettingsView::Page::kGraphics);
     } break;
     case ui::VirtualKey::kF11: {
       ToggleFullscreen();
@@ -1153,6 +632,10 @@ void EmulatorWindow::OnKeyDown(ui::KeyEvent& e) {
     } break;
 
     case ui::VirtualKey::kEscape: {
+      // Closes the settings first.
+      if (shell_->IsSettingsOpen()) {
+        return;
+      }
       // Allow users to escape fullscreen (but not enter it).
       if (!window_->IsFullscreen()) {
         return;
@@ -1202,7 +685,11 @@ void EmulatorWindow::OnKeyDown(ui::KeyEvent& e) {
 }
 
 void EmulatorWindow::OnMouseDown(const ui::MouseEvent& e) {
-  if (imgui_drawer_->IsAnyDialogOpen()) {
+  if (imgui_drawer_->IsAnyDialogOpenExcept(shell_.get())) {
+    return;
+  }
+  // The interface may show only its bars, over a game.
+  if (shell_->is_attached() && imgui_drawer_->GetIO().WantCaptureMouse) {
     return;
   }
 
@@ -1746,19 +1233,6 @@ void EmulatorWindow::ToggleFullscreen() {
   SetFullscreen(!window_->IsFullscreen());
 }
 
-void EmulatorWindow::ToggleDisplayConfigDialog() {
-  if (!display_config_dialog_) {
-    display_config_dialog_ =
-        std::make_unique<DisplayConfigDialog>(imgui_drawer_.get(), *this);
-  } else {
-    if (display_config_dialog_->IsClosing()) {
-      display_config_dialog_.release();
-    } else {
-      display_config_dialog_.reset();
-    }
-  }
-}
-
 void EmulatorWindow::ToggleProfilesConfigDialog() {
   if (!profile_config_dialog_) {
     disable_hotkeys_ = true;
@@ -1783,53 +1257,6 @@ void EmulatorWindow::ToggleProfilesConfigDialog() {
       profile_config_dialog_.reset();
     }
     emulator_->kernel_state()->xam_state()->SetUIActive(false);
-  }
-}
-
-void EmulatorWindow::ToggleKinectCheckDialog() {
-  if (kinect_check_dialog_) {
-    CloseKinectCheckDialog();
-    return;
-  }
-  if (emulator_->is_title_open()) {
-    // The running game owns the sensor.
-    xe::ui::ImGuiDialog::ShowMessageBox(
-        imgui_drawer_.get(), "Check Kinect",
-        "A game is running and is using the Kinect.\n"
-        "Stop the game (File > Stop Game) to check the sensor.");
-    return;
-  }
-  kinect_check_dialog_ = std::make_unique<KinectCheckDialog>(
-      imgui_drawer_.get(), [this] { kinect_check_dialog_.release(); });
-}
-
-void EmulatorWindow::CloseKinectCheckDialog() {
-  if (!kinect_check_dialog_) return;
-  // Turn the camera off before a game can open it.
-  kinect_check_dialog_->StopSensor();
-  kinect_check_dialog_.reset();
-}
-
-void EmulatorWindow::ToggleXMPConfigDialog() {
-  if (!xmp_config_dialog_) {
-    xmp_config_dialog_ = std::unique_ptr<XMPConfigDialog>(
-        new XMPConfigDialog(imgui_drawer_.get(), *this));
-  } else {
-    xmp_config_dialog_.reset();
-  }
-}
-
-void EmulatorWindow::ToggleConsoleSettingsDialog() {
-  if (!console_settings_dialog_) {
-    console_settings_dialog_ =
-        std::unique_ptr<ConsoleSettingsDialog>(new ConsoleSettingsDialog(
-            imgui_drawer_.get(), *this, emulator_->kernel_state()->xconfig()));
-  } else {
-    if (console_settings_dialog_->IsClosing()) {
-      console_settings_dialog_.release();
-    } else {
-      console_settings_dialog_.reset();
-    }
   }
 }
 
@@ -1862,19 +1289,42 @@ void EmulatorWindow::ToggleControllerVibration() {
   }
 }
 
-void EmulatorWindow::ShowCompatibility() {
-  LaunchWebBrowser(XWK_COMPATIBILITY_URL);
+void EmulatorWindow::CycleAntialiasing() {
+  const std::string& current = cvars::postprocess_antialiasing;
+  OVERRIDE_string(postprocess_antialiasing, current == "fxaa" ? "fxaa_extreme"
+                                            : current == "fxaa_extreme"
+                                                ? ""
+                                                : "fxaa");
+  ApplyDisplayConfigForCvars();
+}
+
+void EmulatorWindow::CycleScalingEffect() {
+  const std::string& current = cvars::postprocess_scaling_and_sharpening;
+  OVERRIDE_string(postprocess_scaling_and_sharpening, current == "cas" ? "fsr"
+                                                      : current == "fsr"
+                                                          ? ""
+                                                          : "cas");
+  ApplyDisplayConfigForCvars();
+}
+
+void EmulatorWindow::PrepareForExit() {
+  if (shell_) {
+    shell_->PrepareForTitle();
+  }
+}
+
+void EmulatorWindow::Restart() {
+  restart_requested_ = true;
+  app_context_.QuitFromUIThread();
 }
 
 void EmulatorWindow::ShowFAQ() { LaunchWebBrowser(XWK_README_URL); }
 
 void EmulatorWindow::ShowBuildCommit() {
 #ifdef XE_BUILD_IS_PR
-  LaunchWebBrowser(
-      XWK_REPOSITORY_URL "/pull/" XE_BUILD_PR_NUMBER);
+  LaunchWebBrowser(XWK_REPOSITORY_URL "/pull/" XE_BUILD_PR_NUMBER);
 #else
-  LaunchWebBrowser(
-      XWK_REPOSITORY_URL "/commit/" XE_BUILD_COMMIT);
+  LaunchWebBrowser(XWK_REPOSITORY_URL "/commit/" XE_BUILD_COMMIT);
 #endif
 }
 
@@ -1933,6 +1383,9 @@ void EmulatorWindow::UpdateTitle() {
   }
 
   window_->SetTitle(sb.to_string_view());
+
+  // A title may have been opened or closed.
+  shell_->Refresh();
 }
 
 void EmulatorWindow::OnFrameRateUpdated() { UpdateTitle(); }
@@ -2198,9 +1651,6 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
         std::clamp(selected_title_index, 0,
                    static_cast<int32_t>(recently_launched_titles_.size() - 1));
 
-    // Must clear dialogs to prevent stacking
-    ClearDialogs();
-
     // Titles may contain Unicode characters such as At World’s End
     // Must use ImGUI font that can render these Unicode characters
     std::string title_name;
@@ -2218,8 +1668,12 @@ EmulatorWindow::ControllerHotKey EmulatorWindow::ProcessControllerHotkey(
         "{}: {}\n\n{}", selected_title_index + 1, title_name,
         controller_hotkey_map.find(X_INPUT_GAMEPAD_START)->second.pretty);
 
-    xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), "Title Selection",
-                                        title);
+    app_context_.CallInUIThread([this, title]() {
+      // Must clear dialogs to prevent stacking
+      ClearDialogs();
+      xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(),
+                                          "Title Selection", title);
+    });
   }
 
   if (!notificationTitle.empty()) {
@@ -2323,59 +1777,6 @@ void EmulatorWindow::CycleReadbackResolve() {
   }
 }
 
-void EmulatorWindow::DisplayHotKeysConfig() {
-  std::string msg = "";
-  std::string msg_passthru = "";
-
-  bool guide_enabled = !IsUseNexusForGameBarEnabled() && cvars::guide_button;
-
-  for (auto const& [key, val] : controller_hotkey_map) {
-    std::string pretty_text = val.pretty;
-
-    if (!guide_enabled) {
-      pretty_text = std::regex_replace(
-          pretty_text, std::regex("Guide", std::regex_constants::icase),
-          "Back");
-    }
-
-    if (emulator_->is_title_open() && !val.title_passthru) {
-      pretty_text += " (Disabled)";
-    }
-
-    if (val.title_passthru && !cvars::controller_hotkeys) {
-      pretty_text += " (Disabled)";
-    }
-
-    if (val.title_passthru) {
-      msg += pretty_text + "\n";
-    } else {
-      msg_passthru += pretty_text + "\n";
-    }
-  }
-
-  // Add Title
-  msg.insert(0, "Gameplay Hotkeys\n");
-
-  // Prepend non-passthru hotkeys
-  msg_passthru += "\n";
-  msg.insert(0, msg_passthru);
-  msg += "\n";
-
-  msg += "Readback Resolve: " + cvars::readback_resolve;
-  msg += "\n";
-
-  msg += "Clear Memory Page State: " +
-         xe::string_util::BoolToString(cvars::clear_memory_page_state);
-  msg += "\n";
-
-  msg += "Controller Hotkeys: " +
-         xe::string_util::BoolToString(cvars::controller_hotkeys);
-
-  ClearDialogs();
-  xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(), "Controller Hotkeys",
-                                      msg);
-}
-
 std::string EmulatorWindow::CanonicalizeFileExtension(
     const std::filesystem::path& path) {
   return xe::utf8::lower_ascii(xe::path_to_utf8(path.extension()));
@@ -2383,8 +1784,8 @@ std::string EmulatorWindow::CanonicalizeFileExtension(
 
 xe::X_STATUS EmulatorWindow::RunTitle(
     const std::filesystem::path& path_to_file) {
-  // The game takes the Kinect: free it from the check window first.
-  CloseKinectCheckDialog();
+  // The game takes the Kinect: free it from the settings first.
+  shell_->PrepareForTitle();
 
   std::error_code ec = {};
   bool titleExists = std::filesystem::exists(path_to_file, ec);
@@ -2454,7 +1855,12 @@ xe::X_STATUS EmulatorWindow::RunTitle(
 
     emulator_->file_system()->Clear();
   } else {
-    AddRecentlyLaunchedTitle(path_to_file, emulator_->title_name());
+    const uint32_t title_id = emulator_->title_id();
+    if (const auto* game_info = emulator_->game_info_database();
+        game_info && game_info->IsValid()) {
+      SaveTitleIcon(title_id, game_info->GetIcon());
+    }
+    AddRecentlyLaunchedTitle(path_to_file, emulator_->title_name(), title_id);
 
     auto xam =
         emulator_->kernel_state()->GetKernelModule<kernel::xam::XamModule>(
@@ -2502,22 +1908,6 @@ void EmulatorWindow::RunPreviouslyPlayedTitle() {
   }
 }
 
-void EmulatorWindow::FillRecentlyLaunchedTitlesMenu(
-    xe::ui::MenuItem* recent_menu) {
-  for (int i = 0; i < recently_launched_titles_.size(); ++i) {
-    std::string hotkey = (i == 0) ? "F9" : "";
-
-    const RecentTitleEntry& entry = recently_launched_titles_[i];
-    const std::string item_text = entry.title_name.empty()
-                                      ? xe::path_to_utf8(entry.path_to_file)
-                                      : entry.title_name;
-
-    recent_menu->AddChild(MenuItem::Create(
-        MenuItem::Type::kString, item_text, hotkey,
-        std::bind(&EmulatorWindow::RunTitle, this, entry.path_to_file)));
-  }
-}
-
 void EmulatorWindow::LoadRecentlyLaunchedTitles() {
   std::ifstream file(emulator()->storage_root() /
                      kRecentlyPlayedTitlesFilename);
@@ -2561,14 +1951,18 @@ void EmulatorWindow::LoadRecentlyLaunchedTitles() {
         continue;
       }
 
+      const auto* title_id = entry_table->get_as<int64_t>("title_id");
+
       recently_launched_titles_.push_back(
-          {title_name, path_to_file, last_run_time});
+          {title_name, path_to_file, last_run_time,
+           title_id ? static_cast<uint32_t>(title_id->get()) : 0});
     }
   }
 }
 
 void EmulatorWindow::AddRecentlyLaunchedTitle(
-    std::filesystem::path path_to_file, std::string title_name) {
+    std::filesystem::path path_to_file, std::string title_name,
+    uint32_t title_id) {
   if (cvars::recent_titles_entry_amount <= 0) {
     return;
   }
@@ -2578,8 +1972,13 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
     return xe::filesystem::IsSamePath(entry.path_to_file, path_to_file);
   });
 
-  recently_launched_titles_.insert(recently_launched_titles_.cbegin(),
-                                   {title_name, path_to_file, time(nullptr)});
+  recently_launched_titles_.insert(
+      recently_launched_titles_.cbegin(),
+      {title_name, path_to_file, time(nullptr), title_id});
+  SaveRecentlyLaunchedTitles();
+}
+
+void EmulatorWindow::SaveRecentlyLaunchedTitles() {
   // Serialize to toml
   auto toml_table = toml::table();
 
@@ -2592,6 +1991,7 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
     entry_table.insert("title_name", entry.title_name);
     entry_table.insert("path", str_path);
     entry_table.insert("last_run_time", entry.last_run_time);
+    entry_table.insert("title_id", int64_t(entry.title_id));
 
     toml_table.insert(std::to_string(index++), entry_table);
 
@@ -2606,31 +2006,84 @@ void EmulatorWindow::AddRecentlyLaunchedTitle(
   file.close();
 }
 
+std::filesystem::path EmulatorWindow::GetTitleIconPath(
+    uint32_t title_id) const {
+  return emulator()->storage_root() / "title_icons" /
+         fmt::format("{:08X}.png", title_id);
+}
+
+void EmulatorWindow::SaveTitleIcon(uint32_t title_id,
+                                   std::span<const uint8_t> icon) {
+  if (!title_id || icon.empty()) {
+    return;
+  }
+  const std::filesystem::path path = GetTitleIconPath(title_id);
+  std::error_code error;
+  std::filesystem::create_directories(path.parent_path(), error);
+  std::ofstream file(path, std::ios::binary | std::ios::trunc);
+  file.write(reinterpret_cast<const char*>(icon.data()),
+             std::streamsize(icon.size()));
+  if (!file) {
+    XELOGE("Failed to write the title icon {}", path);
+  }
+}
+
+void EmulatorWindow::FindMissingTitleIcons() {
+  const auto has_icon = [this](const RecentTitleEntry& entry) {
+    std::error_code error;
+    return entry.title_id &&
+           std::filesystem::exists(GetTitleIconPath(entry.title_id), error);
+  };
+  if (std::ranges::all_of(recently_launched_titles_, has_icon)) {
+    return;
+  }
+
+  auto* xam_state = emulator_->kernel_state()->xam_state();
+  bool found = false;
+  for (uint8_t user_index = 0; user_index < XUserMaxUserCount; ++user_index) {
+    const auto* profile = xam_state->profile_manager()->GetProfile(user_index);
+    if (!profile) {
+      continue;
+    }
+    for (const auto& title :
+         xam_state->user_tracker()->GetPlayedTitles(profile->xuid())) {
+      if (title.icon.empty()) {
+        continue;
+      }
+      const std::string title_name = xe::to_utf8(title.title_name);
+      for (RecentTitleEntry& entry : recently_launched_titles_) {
+        // Older lists only have the name.
+        const bool is_same = entry.title_id ? entry.title_id == title.id
+                                            : entry.title_name == title_name;
+        if (is_same && !has_icon(entry)) {
+          SaveTitleIcon(title.id, title.icon);
+          entry.title_id = title.id;
+          found = true;
+        }
+      }
+    }
+  }
+  if (found && cvars::recent_titles_entry_amount > 0) {
+    SaveRecentlyLaunchedTitles();
+  }
+}
+
 void EmulatorWindow::ClearDialogs() {
-  CloseKinectCheckDialog();
+  // Not one of the dialogs to remove.
+  shell_->Detach();
 
   if (profile_config_dialog_) {
     profile_config_dialog_.reset();
-  }
-
-  if (display_config_dialog_) {
-    display_config_dialog_.reset();
-  }
-
-  if (console_settings_dialog_) {
-    console_settings_dialog_.reset();
   }
 
   if (content_list_dialog_) {
     content_list_dialog_.reset();
   }
 
-  if (xmp_config_dialog_) {
-    xmp_config_dialog_.reset();
-  }
-
   imgui_drawer_.get()->ClearDialogs();
   emulator_->kernel_state()->xam_state()->SetUIActive(false);
+
+  shell_->Refresh();
 }
 
 }  // namespace app

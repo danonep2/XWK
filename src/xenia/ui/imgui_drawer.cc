@@ -190,48 +190,51 @@ void ImGuiDrawer::Initialize() {
 #endif
 
   auto& style = ImGui::GetStyle();
-  style.FontSizeBase = font_size_;
+  // XWK: the letters of Segoe UI are smaller than the ones of Tahoma.
+  style.FontSizeBase = std::round(font_size_ * 1.15f);
   style.ScrollbarRounding = 6.0f;
   style.WindowRounding = 6.0f;
   style.PopupRounding = 6.0f;
+  style.FrameRounding = 6.0f;
+  style.GrabRounding = 4.0f;
   style.TabRounding = 6.0f;
 
-  // XWK theme: the blues of the XWK icon (#2EA8E6 light, #1B3F8F dark).
-  style.Colors[ImGuiCol_Text] = ImVec4(0.89f, 0.90f, 0.90f, 1.00f);
-  style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.60f, 0.60f, 0.60f, 1.00f);
-  style.Colors[ImGuiCol_WindowBg] = ImVec4(0.02f, 0.04f, 0.09f, 1.00f);
+  // XWK theme: neutral dark surfaces with the light blue of the icon (#2EA8E6).
+  style.Colors[ImGuiCol_Text] = ImVec4(0.93f, 0.93f, 0.95f, 1.00f);
+  style.Colors[ImGuiCol_TextDisabled] = ImVec4(0.64f, 0.65f, 0.70f, 1.00f);
+  style.Colors[ImGuiCol_WindowBg] = ImVec4(0.09f, 0.09f, 0.11f, 1.00f);
   style.Colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-  style.Colors[ImGuiCol_Border] = ImVec4(0.11f, 0.25f, 0.56f, 1.00f);
+  style.Colors[ImGuiCol_Border] = ImVec4(0.21f, 0.22f, 0.25f, 1.00f);
   style.Colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-  style.Colors[ImGuiCol_FrameBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.30f);
-  style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.75f, 0.82f, 0.95f, 0.40f);
-  style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.60f, 0.75f, 0.95f, 0.45f);
-  style.Colors[ImGuiCol_TitleBg] = ImVec4(0.11f, 0.25f, 0.56f, 1.00f);
-  style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.08f, 0.19f, 0.43f, 1.00f);
-  style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.14f, 0.45f, 0.78f, 1.00f);
-  style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.11f, 0.25f, 0.56f, 1.00f);
-  style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.05f, 0.15f, 0.35f, 0.59f);
-  style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.18f, 0.55f, 0.85f, 0.68f);
+  style.Colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.18f, 0.20f, 1.00f);
+  style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.20f, 0.22f, 0.25f, 1.00f);
+  style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.24f, 0.25f, 0.29f, 1.00f);
+  style.Colors[ImGuiCol_TitleBg] = ImVec4(0.11f, 0.12f, 0.14f, 1.00f);
+  style.Colors[ImGuiCol_TitleBgCollapsed] = ImVec4(0.11f, 0.12f, 0.14f, 1.00f);
+  style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.14f, 0.15f, 0.18f, 1.00f);
+  style.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.10f, 0.11f, 0.12f, 1.00f);
+  style.Colors[ImGuiCol_ScrollbarBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+  style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.29f, 0.31f, 0.36f, 1.00f);
   style.Colors[ImGuiCol_ScrollbarGrabHovered] =
-      ImVec4(0.30f, 0.72f, 1.00f, 0.62f);
+      ImVec4(0.36f, 0.38f, 0.44f, 1.00f);
   style.Colors[ImGuiCol_ScrollbarGrabActive] =
-      ImVec4(0.18f, 0.66f, 0.90f, 0.40f);
-  style.Colors[ImGuiCol_PopupBg] = ImVec4(0.20f, 0.20f, 0.20f, 0.99f);
-  style.Colors[ImGuiCol_CheckMark] = ImVec4(0.72f, 0.86f, 0.98f, 0.90f);
-  style.Colors[ImGuiCol_SliderGrab] = ImVec4(1.00f, 1.00f, 1.00f, 0.30f);
-  style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
-  style.Colors[ImGuiCol_Button] = ImVec4(0.11f, 0.40f, 0.75f, 0.60f);
-  style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
-  style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.11f, 0.50f, 0.80f, 1.00f);
-  style.Colors[ImGuiCol_Header] = ImVec4(0.11f, 0.25f, 0.56f, 0.71f);
-  style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.14f, 0.45f, 0.78f, 0.80f);
-  style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.18f, 0.66f, 0.90f, 0.80f);
-  style.Colors[ImGuiCol_Separator] = ImVec4(0.11f, 0.25f, 0.56f, 1.00f);
-  style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.40f, 0.75f, 1.00f, 1.00f);
-  style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.11f, 0.40f, 0.75f, 1.00f);
-  style.Colors[ImGuiCol_ResizeGrip] = ImVec4(1.00f, 1.00f, 1.00f, 0.30f);
-  style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.60f);
-  style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.90f);
+      ImVec4(0.42f, 0.45f, 0.51f, 1.00f);
+  style.Colors[ImGuiCol_PopupBg] = ImVec4(0.16f, 0.18f, 0.20f, 1.00f);
+  style.Colors[ImGuiCol_CheckMark] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
+  style.Colors[ImGuiCol_SliderGrab] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
+  style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.49f, 0.78f, 0.95f, 1.00f);
+  style.Colors[ImGuiCol_Button] = ImVec4(0.19f, 0.20f, 0.23f, 1.00f);
+  style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.24f, 0.25f, 0.29f, 1.00f);
+  style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.14f, 0.31f, 0.42f, 1.00f);
+  style.Colors[ImGuiCol_Header] = ImVec4(0.14f, 0.31f, 0.42f, 1.00f);
+  style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.23f, 0.24f, 0.28f, 1.00f);
+  style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.17f, 0.38f, 0.52f, 1.00f);
+  style.Colors[ImGuiCol_Separator] = ImVec4(0.17f, 0.18f, 0.21f, 1.00f);
+  style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
+  style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.18f, 0.66f, 0.90f, 1.00f);
+  style.Colors[ImGuiCol_ResizeGrip] = ImVec4(1.00f, 1.00f, 1.00f, 0.20f);
+  style.Colors[ImGuiCol_ResizeGripHovered] = ImVec4(1.00f, 1.00f, 1.00f, 0.40f);
+  style.Colors[ImGuiCol_ResizeGripActive] = ImVec4(1.00f, 1.00f, 1.00f, 0.60f);
   style.Colors[ImGuiCol_Tab] = style.Colors[ImGuiCol_Button];
   style.Colors[ImGuiCol_TabHovered] = style.Colors[ImGuiCol_ButtonHovered];
   style.Colors[ImGuiCol_TabSelected] = style.Colors[ImGuiCol_ButtonActive];
@@ -244,7 +247,8 @@ void ImGuiDrawer::Initialize() {
   style.Colors[ImGuiCol_PlotHistogramHovered] =
       ImVec4(1.00f, 0.60f, 0.00f, 1.00f);
   style.Colors[ImGuiCol_TextSelectedBg] = ImVec4(0.18f, 0.66f, 0.90f, 0.30f);
-  style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
+  style.Colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.02f, 0.03f, 0.04f, 0.68f);
+  style.Colors[ImGuiCol_NavCursor] = ImVec4(0.49f, 0.78f, 0.95f, 1.00f);
 
   frame_time_tick_frequency_ = double(Clock::QueryHostTickFrequency());
   last_frame_time_ticks_ = Clock::QueryHostTickCount();
@@ -478,7 +482,11 @@ bool ImGuiDrawer::LoadSystemFont(ImGuiIO& io, ImFontConfig& font_config,
     return false;
   }
 
-  font_path /= "tahoma.ttf";
+  const std::filesystem::path fonts_dir = font_path;
+  font_path = fonts_dir / "segoeui.ttf";
+  if (!std::filesystem::exists(font_path)) {
+    font_path = fonts_dir / "tahoma.ttf";
+  }
   if (!std::filesystem::exists(font_path)) {
     return false;
   }
@@ -600,6 +608,19 @@ void ImGuiDrawer::InitializeFonts(const float font_size) {
   }
 
   LoadJapaneseFont(io, font_size);
+
+#if XE_PLATFORM_WIN32
+  // XWK: titles. A custom font is used for all the text.
+  if (cvars::custom_font_path.empty()) {
+    const std::filesystem::path title_font_path =
+        GetWindowsFontsDir() / "segoeuib.ttf";
+    if (std::filesystem::exists(title_font_path)) {
+      title_font_ = io.Fonts->AddFontFromFileTTF(
+          xe::path_to_utf8(title_font_path).c_str(), font_size, &font_config);
+      LoadJapaneseFont(io, font_size);
+    }
+  }
+#endif
 }
 
 void ImGuiDrawer::UpdateTexture(ImTextureData* texture) {
@@ -1233,7 +1254,7 @@ bool DialogButton(const char* label, bool primary) {
   const ImGuiStyle& style = ImGui::GetStyle();
   ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
   if (primary) {
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.15f, 0.56f, 0.11f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.11f, 0.45f, 0.66f, 1.0f));
   } else {
     ImGui::PushStyleColor(ImGuiCol_Button, style.Colors[ImGuiCol_FrameBg]);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,

@@ -199,13 +199,13 @@ void ContentListDialog::OnDraw(ImGuiIO& io) {
   ExecutePendingStart();
   ExecutePendingDeletion();
 
-  ImGui::SetNextWindowPos(ImVec2(20, 20), ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
   const auto viewport_size = ImGui::GetMainViewport()->Size;
   ImGui::SetNextWindowSizeConstraints(
       ImVec2(viewport_size.x * 0.05f, viewport_size.y * 0.05f),
       ImVec2(viewport_size.x * 0.75f, viewport_size.y * 0.85f));
 
-  ImGui::SetNextWindowBgAlpha(0.90f);
   bool dialog_open = true;
   if (!ImGui::Begin(
           "Content List", &dialog_open,
@@ -249,12 +249,11 @@ void ContentListDialog::ExecutePendingStart() {
     const auto path = pending_boot_.value()->path;
     pending_boot_.reset();
 
-    std::jthread(
-        [path](EmulatorWindow* emulator_window) {
+    // XWK: in the UI thread, that owns the dialogs, after this frame.
+    emulator_window_.app_context().CallInUIThreadDeferred(
+        [emulator_window = &emulator_window_, path] {
           emulator_window->RunTitle(path);
-        },
-        &emulator_window_)
-        .detach();
+        });
   }
 }
 

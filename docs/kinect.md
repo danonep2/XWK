@@ -2,13 +2,14 @@
 
 ## Options
 
-Options are Xenia-style cvars: pass them on the command line (`--name=value`) or set them in
-the `[Kinect]` section of the configuration file.
+The first options are in **Settings > Kinect**. All of them are Xenia-style cvars: you can also
+pass them on the command line (`--name=value`) or set them in the `[Kinect]` section of the
+configuration file.
 
 | Option | Values | Meaning |
 |---|---|---|
 | `kinect` | `auto` (default), `real`, `idle`, `empty`, `off` | `auto`: the Kinect 360 if one is connected, otherwise the emulated player. `real`: a Kinect 360 on USB (same fallback when none can be opened). `idle`: one player standing still in front of the sensor, so Kinect-only screens can be passed with a controller. `empty`: sensor ready, nobody in view. `off`: no Kinect (the game's own NUI code runs). |
-| `kinect_check` | `false` (default), `true` | Open **Kinect > Check Kinect** when XWK starts. |
+| `kinect_check` | `false` (default), `true` | Open **Settings > Kinect** with the sensor on when XWK starts. |
 | `kinect_mirror` | `true` (default), `false` | Mirrors the Kinect 360 camera images (color, depth, silhouettes) left to right, as the games expect. |
 | `kinect_motion` | empty, `wave` | Debug: `wave` makes the emulated player swing both arms once per second (useful to check that a game scores from the skeleton). |
 | `kinect_dump_image` | file path | Debug: writes the loaded game image to a file. It is game content: never share it. |
@@ -21,22 +22,20 @@ Example:
 
 ## Checking the sensor and framing the play area
 
-**Kinect > Check Kinect** (only while no game runs) turns the sensor on and shows:
+**Settings > Kinect** has the sensor check. **Turn on sensor** (only while no game runs) shows:
 
-- **Camera and skeleton**: the color image with the tracked skeleton drawn over it (green
-  bones are tracked, yellow ones inferred);
-- **Silhouettes**: the players as the games draw them, over a dim depth image of the room;
+- **the camera**: the color image with the tracked skeleton drawn over it (green bones are
+  tracked, yellow ones inferred);
+- **the silhouettes**: the players as the games draw them, over a dim depth image of the room;
 - framing hints: whether someone is tracked, the distance (1.5 to 3.5 m works), whether the
   head and feet are in view, and whether the player is centred.
 
-The window starts on the source of the `kinect` option (the camera with `kinect=auto` or
-`kinect=real`, the emulated player otherwise) and can switch between them. The choice is
-also what the games get: it sets `kinect` to `auto` (Kinect 360) or `idle` (emulated player)
-and saves the configuration. The sensor is turned off when the
-window closes or a game starts. If a game is running, the menu asks to stop it first.
+The check uses the sensor chosen in **Sensor used by games** (the `kinect` option), which is
+also what the games get; changing it switches the check too. The sensor is turned off when you
+leave the page, close the settings or start a game.
 
-The Kinect also goes to standby when the emulation stops (**File > Stop Game**), not only
-when XWK closes; the next game turns it on again.
+The Kinect also goes to standby when the emulation stops (**Stop game**), not only when XWK
+closes; the next game turns it on again.
 
 ## Real Kinect 360 (`--kinect=real`)
 

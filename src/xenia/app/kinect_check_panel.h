@@ -6,57 +6,60 @@
  ******************************************************************************
  */
 
-#ifndef XENIA_APP_KINECT_CHECK_DIALOG_H_
-#define XENIA_APP_KINECT_CHECK_DIALOG_H_
+#ifndef XENIA_APP_KINECT_CHECK_PANEL_H_
+#define XENIA_APP_KINECT_CHECK_PANEL_H_
 
 #include <cstdint>
-#include <functional>
 #include <future>
 #include <memory>
 #include <string>
 #include <vector>
 
 #include "xenia/kernel/kinect/skeleton_source.h"
-#include "xenia/ui/imgui_dialog.h"
 #include "xenia/ui/imgui_drawer.h"
 
 namespace xe {
 namespace app {
 
-// Kinect > Check Kinect: shows what the sensor sees while no game runs, to
-// check the connection and to frame the play area: the camera with the
-// tracked skeleton, and the player silhouettes as the games draw them.
-class KinectCheckDialog final : public ui::ImGuiDialog {
+// Settings > Kinect: shows what the sensor sees while no game runs, to check
+// the connection and to frame the play area: the camera with the tracked
+// skeleton, and the player silhouettes as the games draw them.
+class KinectCheckPanel {
  public:
-  // on_closed runs when the user closes the window (not on Close()).
-  KinectCheckDialog(ui::ImGuiDrawer* imgui_drawer,
-                    std::function<void()> on_closed);
-  ~KinectCheckDialog() override;
+  explicit KinectCheckPanel(ui::ImGuiDrawer* imgui_drawer);
+  ~KinectCheckPanel();
 
-  // Turns the sensor off now, so that a game can take the camera.
-  void StopSensor();
+  // Turns on the sensor the games get.
+  void Start();
+  // Turns the sensor off. With wait, returns when a game can take the camera;
+  // without it, a sensor that is still starting is stopped in the background.
+  void Stop(bool wait);
+  // On, or starting.
+  bool is_on() const { return on_; }
 
- protected:
-  void OnDraw(ImGuiIO& io) override;
+  // Draws the controls, the image and the framing hints, width wide.
+  void Draw(float width);
 
  private:
   enum class View { kCamera, kSilhouette };
 
   void StartSensor(bool real);
-  // Makes the games use the Kinect 360 (kinect = auto) or the emulated player.
-  void SetGameSensor(bool real);
   bool SensorReady();
   void UpdateTextures();
   bool UploadTexture(std::unique_ptr<ui::ImmediateTexture>& texture,
                      const std::vector<uint8_t>& rgba);
-  void DrawImage(View view);
+  void DrawImage(ImVec2 size);
   void DrawFraming();
 
-  std::function<void()> on_closed_;
+  ui::ImGuiDrawer* imgui_drawer_;
 
+  bool on_ = false;
   bool want_real_ = true;
+  View view_ = View::kCamera;
   std::future<std::unique_ptr<kernel::kinect::SkeletonSource>> starting_;
   std::unique_ptr<kernel::kinect::SkeletonSource> source_;
+  // Stopping in the background.
+  std::future<void> stopping_;
   std::string status_;
 
   ui::ImmediateDrawer* texture_drawer_ = nullptr;
@@ -71,4 +74,4 @@ class KinectCheckDialog final : public ui::ImGuiDialog {
 }  // namespace app
 }  // namespace xe
 
-#endif  // XENIA_APP_KINECT_CHECK_DIALOG_H_
+#endif  // XENIA_APP_KINECT_CHECK_PANEL_H_

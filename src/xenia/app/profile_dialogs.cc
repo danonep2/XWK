@@ -163,8 +163,9 @@ void ProfileConfigDialog::OnDraw(ImGuiIO& io) {
 
   auto profiles = profile_manager->GetAccounts();
 
-  ImGui::SetNextWindowPos(ImVec2(40, 40), ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowBgAlpha(0.8f);
+  // XWK: opened from the settings, that are in the center too.
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
 
   bool dialog_open = true;
   if (!ImGui::Begin("Profiles Menu", &dialog_open,

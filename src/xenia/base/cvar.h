@@ -121,6 +121,7 @@ class ConfigVar : public CommandVar<T>, virtual public IConfigVar {
                const char* category, bool is_transient);
   std::string config_value() const override;
   const T& GetTypedConfigValue() const;
+  const T& GetTypedDefaultValue() const { return this->default_value_; }
   const std::string& category() const override;
   bool is_transient() const override;
   void AddToLaunchOptions(cxxopts::Options* options) override;
@@ -132,6 +133,9 @@ class ConfigVar : public CommandVar<T>, virtual public IConfigVar {
   // one that will be stored when the global config is written next time. After
   // overriding, however, the next game config loaded may still change it.
   void OverrideConfigValue(T val);
+  // XWK: changes only what will be stored in the global config, keeping the
+  // value in use, for options that are only read when the emulator starts.
+  void StoreConfigValue(T val);
 
  private:
   std::string category_;
@@ -315,6 +319,10 @@ void ConfigVar<T>::OverrideConfigValue(T val) {
   game_config_value_.reset();
   this->commandline_value_.reset();
   UpdateValue();
+}
+template <class T>
+void ConfigVar<T>::StoreConfigValue(T val) {
+  config_value_ = std::make_unique<T>(std::move(val));
 }
 template <class T>
 void ConfigVar<T>::ResetConfigValueToDefault() {
