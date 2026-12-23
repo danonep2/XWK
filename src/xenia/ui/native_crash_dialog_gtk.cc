@@ -62,7 +62,7 @@ bool ShowPlatformNativeCrashDialog(const CrashReport& report,
   if (window) {
     message.append(
         "\nPaste the copied details before closing this dialog. They may be "
-        "lost once Xenia Canary closes.");
+        "lost once XWK closes.");
     buttons.push_back("Copy details");
   }
 
@@ -71,9 +71,8 @@ bool ShowPlatformNativeCrashDialog(const CrashReport& report,
   bool copied = false;
 
   while (true) {
-    const int pressed =
-        ShowMessageBox(SimpleMessageBoxType::Error, "Xenia Canary", message,
-                       buttons, close_button);
+    const int pressed = ShowMessageBox(SimpleMessageBoxType::Error, "XWK",
+                                       message, buttons, close_button);
 
     if (pressed < 0) {
       return false;

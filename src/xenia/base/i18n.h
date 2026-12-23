@@ -35,14 +35,15 @@ struct Language {
 
 // Loads the languages in the executable and the ones in a folder of the user,
 // that add to them or replace their texts, and uses the one in the ui_language
-// option. Call once, after the config file is read.
+// option. If the option is empty, sets it to the language of the system. Call
+// once, after the config file is read.
 void Initialize(const std::filesystem::path& user_folder);
 
 // English first.
 const std::vector<Language>& languages();
 
-// Uses the language in the ui_language option, or English if there's no such
-// language.
+// Uses the language in the ui_language option, or the one of the system if the
+// option is empty. English if there's no such language.
 void ApplyLanguageOption();
 
 const Language& current_language();

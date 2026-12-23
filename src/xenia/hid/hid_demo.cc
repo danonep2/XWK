@@ -97,7 +97,7 @@ class HidDemoApp final : public ui::WindowedApp {
   };
 
   explicit HidDemoApp(ui::WindowedAppContext& app_context)
-      : ui::WindowedApp(app_context, "xenia-hid-demo"),
+      : ui::WindowedApp(app_context, "xwk-hid-demo"),
         window_listener_(app_context) {}
 
   static std::vector<std::unique_ptr<hid::InputDriver>> CreateInputDrivers(

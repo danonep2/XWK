@@ -131,6 +131,13 @@ function(xe_target_defaults target)
     # GCC is too noisy for -Werror; only apply to Clang
     target_compile_options(${target} PRIVATE -Werror)
   endif()
+  # XWK: the targets keep the upstream names, but not the files they make.
+  get_target_property(_type ${target} TYPE)
+  get_target_property(_output_name ${target} OUTPUT_NAME)
+  if(_type STREQUAL "EXECUTABLE" AND NOT _output_name)
+    string(REGEX REPLACE "^xenia-" "xwk-" _output_name ${target})
+    set_target_properties(${target} PROPERTIES OUTPUT_NAME ${_output_name})
+  endif()
 endfunction()
 
 # xe_embed_binary_assets(target source_dir output_namespace [file...])
@@ -339,8 +346,9 @@ function(xe_test_suite name base_path)
       ${PROJECT_SOURCE_DIR}/src/xenia/base/console_app_main_posix.cc)
   endif()
 
+  string(REGEX REPLACE "^xenia-" "xwk-" _suite_name ${name})
   target_compile_definitions(${name} PRIVATE
-    "XE_TEST_SUITE_NAME=\"${name}\""
+    "XE_TEST_SUITE_NAME=\"${_suite_name}\""
   )
   target_include_directories(${name} PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/build

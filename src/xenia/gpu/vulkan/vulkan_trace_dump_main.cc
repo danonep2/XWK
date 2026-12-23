@@ -58,6 +58,6 @@ int trace_dump_main(const std::vector<std::string>& args) {
 }  // namespace gpu
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-gpu-vulkan-trace-dump",
+XE_DEFINE_CONSOLE_APP("xwk-gpu-vulkan-trace-dump",
                       xe::gpu::vulkan::trace_dump_main, "some.trace",
                       "target_trace_file");

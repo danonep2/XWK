@@ -30,7 +30,7 @@ class StartupCpuFeatureCheck {
       return;
     } else {
       // TODO(gibbed): detect app type and printf instead, if needed?
-      MessageBoxA(nullptr, error_message, "Xenia Error",
+      MessageBoxA(nullptr, error_message, "XWK Error",
                   MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
       ExitProcess(static_cast<uint32_t>(-1));
     }

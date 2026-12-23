@@ -92,6 +92,9 @@
 #define HID_OPTIONS "[any, nop, sdl]"
 #endif
 
+DECLARE_string(config);
+DECLARE_string(ui_language);
+
 DEFINE_string(apu, "any", "Audio system. Use: " APU_OPTIONS, "APU");
 // The ALSA audio system was removed: configs still set to it go back to the
 // default. Other values are kept.
@@ -328,7 +331,7 @@ void EmulatorApp::DebugWindowClosedListener::OnClosing(xe::ui::UIEvent& e) {
 }
 
 EmulatorApp::EmulatorApp(xe::ui::WindowedAppContext& app_context)
-    : xe::ui::WindowedApp(app_context, "xenia", "[Path to .iso/.xex]"),
+    : xe::ui::WindowedApp(app_context, "xwk", "[Path to .iso/.xex]"),
       debug_window_closed_listener_(*this) {
   AddPositionalOption("target");
 }
@@ -593,7 +596,13 @@ bool EmulatorApp::OnInitialize() {
   }
 
   // XWK: before anything with text is created.
+  const bool language_not_chosen = cvars::ui_language.empty();
   xe::i18n::Initialize(storage_root / "languages");
+  // First start: keep the language found. A file given with --config may have
+  // only some options, so don't fill it.
+  if (language_not_chosen && cvars::config.empty()) {
+    config::SaveConfig();
+  }
 
   // Create the emulator but don't initialize so we can setup the window.
   emulator_ =

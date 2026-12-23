@@ -29,7 +29,7 @@ class D3D12WindowDemoApp final : public WindowDemoApp {
 
  private:
   explicit D3D12WindowDemoApp(WindowedAppContext& app_context)
-      : WindowDemoApp(app_context, "xenia-ui-window-d3d12-demo") {}
+      : WindowDemoApp(app_context, "xwk-ui-window-d3d12-demo") {}
 };
 
 std::unique_ptr<GraphicsProvider> D3D12WindowDemoApp::CreateGraphicsProvider()

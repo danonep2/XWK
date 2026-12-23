@@ -116,8 +116,8 @@ bool TraceViewer::Setup() {
 
   // Main display window.
   assert_true(app_context().IsInUIThread());
-  window_ = xe::ui::Window::Create(app_context(), "xenia-gpu-trace-viewer",
-                                   1920, 1080);
+  window_ =
+      xe::ui::Window::Create(app_context(), "xwk-gpu-trace-viewer", 1920, 1080);
   window_->AddListener(&window_listener_);
   window_->AddInputListener(&window_listener_, kZOrderTraceViewerInput);
   if (!window_->Open()) {
@@ -183,7 +183,7 @@ void TraceViewer::TraceViewerDialog::OnDraw(ImGuiIO& io) {
 }
 
 bool TraceViewer::Load(const std::string_view trace_file_path) {
-  window_->SetTitle("Xenia GPU Trace Viewer: " + std::string(trace_file_path));
+  window_->SetTitle("XWK GPU Trace Viewer: " + std::string(trace_file_path));
 
   if (!player_->Open(trace_file_path)) {
     XELOGE("Could not load trace file");

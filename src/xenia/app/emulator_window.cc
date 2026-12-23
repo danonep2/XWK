@@ -1870,7 +1870,7 @@ xe::X_STATUS EmulatorWindow::RunTitle(
     xe::ui::ImGuiDialog::ShowMessageBox(imgui_drawer_.get(),
                                         Tr("Title Launch Failed!"),
                                         Tr("Failed to launch title.\n\nCheck "
-                                           "xenia.log for technical details."));
+                                           "xwk.log for technical details."));
 
     emulator_->file_system()->Clear();
   } else {

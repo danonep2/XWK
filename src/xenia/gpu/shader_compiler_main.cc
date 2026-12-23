@@ -258,6 +258,5 @@ int shader_compiler_main(const std::vector<std::string>& args) {
 }  // namespace gpu
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-gpu-shader-compiler",
-                      xe::gpu::shader_compiler_main, "shader.bin",
-                      "shader_input");
+XE_DEFINE_CONSOLE_APP("xwk-gpu-shader-compiler", xe::gpu::shader_compiler_main,
+                      "shader.bin", "shader_input");

@@ -154,16 +154,15 @@ Emulator::Emulator(const std::filesystem::path& command_line,
   // guide the first time they ever open the emulator
   uint64_t persistent_flags = GetPersistentEmulatorFlags();
   if (!(persistent_flags & EmulatorFlagDisclaimerAcknowledged)) {
-    if ((MessageBoxW(
-             nullptr,
-             L"DISCLAIMER: XWK is not for enabling illegal activity, and "
-             "support is unavailable for illegally obtained software. Use "
-             "your own copy of each game.\n\n"
-             "Please respect this policy as no further reminders will be "
-             "given.\n\nThe XWK documentation explains the requirements and "
-             "how to run games and the Kinect.\n\nWould you like to open "
-             "it?",
-             L"XWK", MB_YESNO | MB_ICONQUESTION) == IDYES)) {
+    const std::u16string text = xe::to_utf16(
+        Tr("DISCLAIMER: XWK is not for enabling illegal activity, and support "
+           "is unavailable for illegally obtained software. Use your own copy "
+           "of each game.\n\nPlease respect this policy as no further "
+           "reminders will be given.\n\nThe XWK documentation explains the "
+           "requirements and how to run games and the Kinect.\n\nWould you "
+           "like to open it?"));
+    if (MessageBoxW(nullptr, reinterpret_cast<LPCWSTR>(text.c_str()), L"XWK",
+                    MB_YESNO | MB_ICONQUESTION) == IDYES) {
       LaunchWebBrowser(XWK_README_URL);
     }
     SetPersistentEmulatorFlags(persistent_flags |
@@ -470,18 +469,17 @@ uint64_t Emulator::GetPersistentEmulatorFlags() {
 #if XE_PLATFORM_WIN32 == 1
   uint64_t value = 0;
   DWORD value_size = sizeof(value);
-  HKEY xenia_hkey = nullptr;
-  LSTATUS lstat =
-      RegOpenKeyA(HKEY_CURRENT_USER, "SOFTWARE\\Xenia", &xenia_hkey);
-  if (!xenia_hkey) {
+  HKEY xwk_hkey = nullptr;
+  LSTATUS lstat = RegOpenKeyA(HKEY_CURRENT_USER, "SOFTWARE\\XWK", &xwk_hkey);
+  if (!xwk_hkey) {
     // let the Set function create the key and initialize it to 0
     SetPersistentEmulatorFlags(0ULL);
     return 0ULL;
   }
 
-  lstat = RegQueryValueExA(xenia_hkey, "XEFLAGS", nullptr, nullptr,
+  lstat = RegQueryValueExA(xwk_hkey, "XEFLAGS", nullptr, nullptr,
                            reinterpret_cast<LPBYTE>(&value), &value_size);
-  RegCloseKey(xenia_hkey);
+  RegCloseKey(xwk_hkey);
   if (lstat) {
     return 0ULL;
   }
@@ -494,17 +492,16 @@ void Emulator::SetPersistentEmulatorFlags(uint64_t new_flags) {
 #if XE_PLATFORM_WIN32 == 1
   uint64_t value = new_flags;
   DWORD value_size = sizeof(value);
-  HKEY xenia_hkey = nullptr;
-  LSTATUS lstat =
-      RegOpenKeyA(HKEY_CURRENT_USER, "SOFTWARE\\Xenia", &xenia_hkey);
-  if (!xenia_hkey) {
-    lstat = RegCreateKeyA(HKEY_CURRENT_USER, "SOFTWARE\\Xenia", &xenia_hkey);
+  HKEY xwk_hkey = nullptr;
+  LSTATUS lstat = RegOpenKeyA(HKEY_CURRENT_USER, "SOFTWARE\\XWK", &xwk_hkey);
+  if (!xwk_hkey) {
+    lstat = RegCreateKeyA(HKEY_CURRENT_USER, "SOFTWARE\\XWK", &xwk_hkey);
   }
 
-  lstat = RegSetValueExA(xenia_hkey, "XEFLAGS", 0, REG_QWORD,
+  lstat = RegSetValueExA(xwk_hkey, "XEFLAGS", 0, REG_QWORD,
                          reinterpret_cast<const BYTE*>(&value), 8);
-  RegFlushKey(xenia_hkey);
-  RegCloseKey(xenia_hkey);
+  RegFlushKey(xwk_hkey);
+  RegCloseKey(xwk_hkey);
 #endif
 }
 
@@ -903,7 +900,7 @@ X_STATUS Emulator::DataMigration(const uint64_t xuid) {
   if (failure_count) {
     migration_status_message.append(" ");
     migration_status_message.append(
-        Tr("For more information check xenia.log file."));
+        Tr("For more information check xwk.log file."));
   }
   new xe::ui::HostNotificationWindow(imgui_drawer_, Tr("Migration Status"),
                                      migration_status_message, 0);

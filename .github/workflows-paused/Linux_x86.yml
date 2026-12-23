@@ -107,7 +107,7 @@ jobs:
           key: ${{ runner.os }}-thinlto-${{ inputs.llvm_version }}-${{ github.run_id }}
           restore-keys: ${{ runner.os }}-thinlto-${{ inputs.llvm_version }}-
 
-      - name: Build Xenia
+      - name: Build XWK
         env:
           CC: clang-${{ inputs.llvm_version }}
           CXX: clang++-${{ inputs.llvm_version }}
@@ -174,7 +174,7 @@ jobs:
           chmod +x $artifact
           echo "path=$artifact" >> $GITHUB_OUTPUT
 
-      - name: Upload Xenia Canary artifact
+      - name: Upload XWK artifact
         if: ${{ steps.prepare_artifacts.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:

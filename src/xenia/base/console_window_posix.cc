@@ -129,7 +129,7 @@ bool TerminalConsoleWindow::CreateFifo() {
     temp_root = "/tmp";
   }
 
-  std::string temp_dir = std::string(temp_root) + "/xenia-console-XXXXXX";
+  std::string temp_dir = std::string(temp_root) + "/xwk-console-XXXXXX";
   if (!mkdtemp(temp_dir.data())) {
     XELOGW("enable_console: Failed to create a temporary directory");
     return false;

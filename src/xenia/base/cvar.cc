@@ -34,7 +34,7 @@ using u8_citer = utfcpp::iterator<std::string_view::const_iterator>;
 
 namespace cvar {
 
-cxxopts::Options options("xenia", "Xbox 360 Emulator");
+cxxopts::Options options("xwk", "Xbox 360 Emulator");
 std::map<std::string, ICommandVar*>* CmdVars;
 std::map<std::string, IConfigVar*>* ConfigVars;
 std::multimap<uint32_t, const IConfigVarUpdate*>* IConfigVarUpdate::updates_;
@@ -103,8 +103,9 @@ std::optional<std::filesystem::path> GetConfigValue(
 
 void PrintHelpAndExit() {
   std::cout << options.help({""}) << std::endl;
-  std::cout << "For the full list of command line arguments, see xenia.cfg."
-            << std::endl;
+  std::cout
+      << "For the full list of command line arguments, see xwk.config.toml."
+      << std::endl;
   exit(0);
 }
 

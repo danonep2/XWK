@@ -20,8 +20,8 @@ drivers.
   * The build script will automatically detect it if installed at `C:\VulkanSDK`
 
 ```
-git clone https://github.com/xenia-canary/xenia-canary.git
-cd xenia-canary
+git clone https://github.com/danonep2/XWK.git
+cd XWK
 xb setup
 
 # Build on command line (add --config=release for release):

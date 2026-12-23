@@ -36,7 +36,7 @@ TEST_CASE("Host path entry found by its new name after a rename",
           "[vfs_rename]") {
   const std::filesystem::path dir =
       std::filesystem::temp_directory_path() /
-      ("xenia-vfs-rename-" +
+      ("xwk-vfs-rename-" +
        std::to_string(
            std::chrono::steady_clock::now().time_since_epoch().count()));
   std::filesystem::create_directories(dir);

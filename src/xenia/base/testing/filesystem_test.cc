@@ -36,9 +36,8 @@ class ScratchDir {
     auto temp = std::filesystem::temp_directory_path(ec);
     std::random_device rng;
     for (int attempt = 0; attempt < 16; ++attempt) {
-      auto candidate =
-          temp / ("xenia_filesystem_test_" + std::to_string(rng()) + "_" +
-                  std::to_string(rng()));
+      auto candidate = temp / ("xwk_filesystem_test_" + std::to_string(rng()) +
+                               "_" + std::to_string(rng()));
       // create_directory returns false if the directory already existed.
       if (std::filesystem::create_directory(candidate, ec)) {
         path_ = std::move(candidate);

@@ -5,6 +5,9 @@ The texts in the code are in English. Each other language is one file in
 executable. No code changes are needed to add one: it shows up in
 **Settings > General > Interface language**.
 
+The first time XWK starts, it uses the language of the system, or English if there is no file for
+it. Another region of the same language is used if there is no exact one (`pt-BR` for `pt-PT`).
+
 ## Add a language
 
 1. Create the file with all the texts, for example for German:

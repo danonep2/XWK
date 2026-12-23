@@ -83,15 +83,15 @@ void ShowSimpleMessageBox(SimpleMessageBoxType type, std::string_view message) {
       switch (type) {
         default:
         case SimpleMessageBoxType::Help:
-          title = "Xenia Help";
+          title = "XWK Help";
           flags = SDL_MESSAGEBOX_INFORMATION;
           break;
         case SimpleMessageBoxType::Warning:
-          title = "Xenia Warning";
+          title = "XWK Warning";
           flags = SDL_MESSAGEBOX_WARNING;
           break;
         case SimpleMessageBoxType::Error:
-          title = "Xenia Error";
+          title = "XWK Error";
           flags = SDL_MESSAGEBOX_ERROR;
           break;
       }

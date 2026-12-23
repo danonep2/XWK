@@ -484,7 +484,7 @@ void InitializeLogging(const std::string_view app_name) {
     log_file = xe::filesystem::OpenFile(file_path, "wt");
 
     if (!log_file) {
-      auto user_folder = xe::filesystem::GetUserFolder() / "Xenia";
+      auto user_folder = xe::filesystem::GetUserFolder() / "XWK";
 
       if (!xe::filesystem::CreateFolder(user_folder)) {
         log_file = xe::filesystem::OpenFile(user_folder / file_name, "wt");

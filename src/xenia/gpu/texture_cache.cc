@@ -992,7 +992,7 @@ void TextureCache::BindingInfoFromFetchConstant(
       XELOGW(
           "Texture fetch constant ({:08X} {:08X} {:08X} {:08X} {:08X} {:08X}) "
           "has \"invalid\" type! This is incorrect behavior, but you can try "
-          "bypassing this by launching Xenia with "
+          "bypassing this by launching XWK with "
           "--gpu_allow_invalid_fetch_constants=true.",
           fetch.dword_0, fetch.dword_1, fetch.dword_2, fetch.dword_3,
           fetch.dword_4, fetch.dword_5);
@@ -1046,7 +1046,7 @@ void TextureCache::BindingInfoFromFetchConstant(
     if (fetch.tiled) {
       XELOGE(
           "1D texture has tiling enabled in the fetch constant, but this "
-          "appears to be completely wrong - ignoring! Report the game to Xenia "
+          "appears to be completely wrong - ignoring! Report the game to XWK "
           "developers");
       is_invalid_1d = true;
     }
@@ -1054,7 +1054,7 @@ void TextureCache::BindingInfoFromFetchConstant(
     if (fetch.packed_mips) {
       XELOGE(
           "1D texture has packed mips enabled in the fetch constant, but this "
-          "appears to be completely wrong - ignoring! Report the game to Xenia "
+          "appears to be completely wrong - ignoring! Report the game to XWK "
           "developers");
       is_invalid_1d = true;
     }

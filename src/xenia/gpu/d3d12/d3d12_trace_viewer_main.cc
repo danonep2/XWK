@@ -50,7 +50,7 @@ class D3D12TraceViewer final : public TraceViewer {
 
  private:
   explicit D3D12TraceViewer(xe::ui::WindowedAppContext& app_context)
-      : TraceViewer(app_context, "xenia-gpu-d3d12-trace-viewer") {}
+      : TraceViewer(app_context, "xwk-gpu-d3d12-trace-viewer") {}
 };
 
 }  // namespace d3d12

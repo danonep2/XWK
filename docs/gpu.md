@@ -103,7 +103,7 @@ First, specify a path to capture traces to with
 `--trace_gpu_prefix=path/file_prefix_`. All files will have a randomish name
 based on that.
 
-When running xenia.exe you can hit F4 at any time to capture the next frame the
+When running xwk.exe you can hit F4 at any time to capture the next frame the
 game tries to draw (up until a VdSwap call). The file can be used immediately.
 
 #### Capturing Sequences

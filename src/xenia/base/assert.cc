@@ -60,7 +60,7 @@ AssertAction ShowAssertDialog(const std::string& message) {
     };
     const SDL_MessageBoxData data = {SDL_MESSAGEBOX_ERROR,
                                      nullptr,
-                                     "Xenia Assertion Failed",
+                                     "XWK Assertion Failed",
                                      message.c_str(),
                                      static_cast<int>(std::size(buttons)),
                                      buttons,
@@ -97,7 +97,7 @@ void AssertFailed(const char* expression, const char* file, int line) {
     // assertion dialog on Windows.
     const std::string message = fmt::format(
         "Assertion failed!\n\nFile: {}\nLine: {}\n\nExpression: {}\n\n"
-        "Abort closes Xenia, Ignore continues execution.",
+        "Abort closes XWK, Ignore continues execution.",
         file, line, expression);
     switch (ShowAssertDialog(message)) {
       case AssertAction::kAbort:

@@ -54,6 +54,6 @@ int trace_dump_main(const std::vector<std::string>& args) {
 }  // namespace gpu
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-gpu-d3d12-trace-dump",
+XE_DEFINE_CONSOLE_APP("xwk-gpu-d3d12-trace-dump",
                       xe::gpu::d3d12::trace_dump_main, "some.trace",
                       "target_trace_file");

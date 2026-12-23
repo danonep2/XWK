@@ -886,5 +886,5 @@ int main(const std::vector<std::string>& args) {
 }  // namespace cpu
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-cpu-ppc-test", xe::cpu::test::main,
+XE_DEFINE_CONSOLE_APP("xwk-cpu-ppc-test", xe::cpu::test::main,
                       "[test names...]", "test_name");

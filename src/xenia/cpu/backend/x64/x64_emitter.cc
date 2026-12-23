@@ -1839,7 +1839,7 @@ void X64Emitter::HandleStackpointOverflowError(ppc::PPCContext* context) {
   }
   xe::FatalError(fmt::format(
       "Overflowed stackpoints! Please report this error for this title to "
-      "Xenia developers.\n\nGuest thread {:08X}, LR {:08X}",
+      "XWK developers.\n\nGuest thread {:08X}, LR {:08X}",
       context->thread_id, static_cast<uint32_t>(context->lr)));
 }
 

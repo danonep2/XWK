@@ -29,7 +29,7 @@ class VulkanWindowDemoApp final : public WindowDemoApp {
 
  private:
   explicit VulkanWindowDemoApp(WindowedAppContext& app_context)
-      : WindowDemoApp(app_context, "xenia-ui-window-vulkan-demo") {}
+      : WindowDemoApp(app_context, "xwk-ui-window-vulkan-demo") {}
 };
 
 std::unique_ptr<GraphicsProvider> VulkanWindowDemoApp::CreateGraphicsProvider()

@@ -1729,7 +1729,8 @@ class TestCommand(BaseBuildCommand):
 
         # Ensure all targets exist before we run.
         test_executables = [
-            get_bin(os.path.join(get_build_bin_path(args), test_target))
+            get_bin(os.path.join(get_build_bin_path(args),
+                                 test_target.replace("xenia-", "xwk-", 1)))
             for test_target in test_targets]
         for i in range(0, len(test_targets)):
             if test_executables[i] is None:
@@ -1939,7 +1940,8 @@ class GpuTestCommand(BaseBuildCommand):
 
         # Ensure all targets exist before we run.
         test_executables = [
-            get_bin(os.path.join(get_build_bin_path(args), test_target))
+            get_bin(os.path.join(get_build_bin_path(args),
+                                 test_target.replace("xenia-", "xwk-", 1)))
             for test_target in test_targets]
         for i in range(0, len(test_targets)):
             if test_executables[i] is None:

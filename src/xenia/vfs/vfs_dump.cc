@@ -49,5 +49,5 @@ int vfs_dump_main(const std::vector<std::string>& args) {
 }  // namespace vfs
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-vfs-dump", xe::vfs::vfs_dump_main,
+XE_DEFINE_CONSOLE_APP("xwk-vfs-dump", xe::vfs::vfs_dump_main,
                       "[source] [dump_path]", "source", "dump_path");

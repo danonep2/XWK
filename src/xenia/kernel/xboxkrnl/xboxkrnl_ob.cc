@@ -37,7 +37,7 @@ constexpr uint32_t kXeniaObjectTypesEnd = static_cast<uint32_t>(
     sizeof(X_OBJECT_TYPE));
 static_assert(kXeniaObjectTypesEnd - kXeniaObjectTypesBegin ==
                   10 * sizeof(X_OBJECT_TYPE),
-              "xenia's object types are no longer one block");
+              "xwk's object types are no longer one block");
 
 // An object type a title defined itself, as read from its guest memory.
 struct TitleObjectType {

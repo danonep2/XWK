@@ -26,7 +26,7 @@ bool SDLHelper::Prepare() {
   is_prepared_ &= SetHints();
   is_prepared_ &= RedirectLog();
 
-  SDL_SetAppMetadata("Xenia", nullptr, nullptr);
+  SDL_SetAppMetadata("XWK", nullptr, nullptr);
 
   const int ver = SDL_GetVersion();
   XELOGI("SDL Version {}.{}.{} initialized.", SDL_VERSIONNUM_MAJOR(ver),

@@ -148,7 +148,7 @@ void InstallDesktopEntry() {
   const std::string entry = fmt::format(
       "[Desktop Entry]\n"
       "Type=Application\n"
-      "Name=Xenia Canary\n"
+      "Name=XWK\n"
       "Exec={} %f\n"
       "Icon={}\n"
       "StartupWMClass={}\n"

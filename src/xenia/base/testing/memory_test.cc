@@ -507,7 +507,7 @@ TEST_CASE("copy_and_swap_16_in_32_unaligned", "[copy_and_swap]") {
 }
 
 TEST_CASE("create_and_close_file_mapping", "Virtual Memory Mapping") {
-  auto path = fmt::format("xenia_test_{}", Clock::QueryHostTickCount());
+  auto path = fmt::format("xwk_test_{}", Clock::QueryHostTickCount());
   auto memory = xe::memory::CreateFileMappingHandle(
       path, 0x100, xe::memory::PageAccess::kReadWrite, true);
   REQUIRE(memory != xe::memory::kFileMappingHandleInvalid);
@@ -515,7 +515,7 @@ TEST_CASE("create_and_close_file_mapping", "Virtual Memory Mapping") {
 }
 
 TEST_CASE("map_view", "[virtual_memory_mapping]") {
-  auto path = fmt::format("xenia_test_{}", Clock::QueryHostTickCount());
+  auto path = fmt::format("xwk_test_{}", Clock::QueryHostTickCount());
   constexpr size_t length = 0x100;
   auto memory = xe::memory::CreateFileMappingHandle(
       path, length, xe::memory::PageAccess::kReadWrite, true);
@@ -533,7 +533,7 @@ TEST_CASE("map_view", "[virtual_memory_mapping]") {
 
 TEST_CASE("read_write_view", "[virtual_memory_mapping]") {
   constexpr size_t length = 0x100;
-  auto path = fmt::format("xenia_test_{}", Clock::QueryHostTickCount());
+  auto path = fmt::format("xwk_test_{}", Clock::QueryHostTickCount());
   auto memory = xe::memory::CreateFileMappingHandle(
       path, length, xe::memory::PageAccess::kReadWrite, true);
   REQUIRE(memory != xe::memory::kFileMappingHandleInvalid);

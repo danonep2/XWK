@@ -20,12 +20,20 @@
 #include "xenia/base/filesystem.h"
 #include "xenia/base/i18n_embedded.h"
 #include "xenia/base/logging.h"
+#include "xenia/base/platform.h"
 #include "xenia/base/string.h"
 
-DEFINE_string(ui_language, "en",
+#if XE_PLATFORM_WIN32
+#include "xenia/base/platform_win.h"
+#else
+#include <cstdlib>
+#endif
+
+DEFINE_string(ui_language, "",
               "Language of the user interface: en, or the name of a file of "
               "assets/languages or of the languages folder of the user, "
-              "without .toml.",
+              "without .toml. Empty: the language of the system, that is then "
+              "stored here.",
               "UI");
 
 namespace xe {
@@ -93,6 +101,64 @@ void Load(const std::string& id, std::string_view data) {
   }
 }
 
+// Languages of the system, like "pt-BR", the preferred one first.
+std::vector<std::string> SystemLanguages() {
+  std::vector<std::string> result;
+#if XE_PLATFORM_WIN32
+  ULONG count = 0;
+  ULONG size = 0;
+  if (!GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, nullptr, &size)) {
+    return result;
+  }
+  // Names that end with a null, and another null after the last one.
+  std::vector<wchar_t> names(size);
+  if (!GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, names.data(),
+                                   &size)) {
+    return result;
+  }
+  for (const wchar_t* name = names.data(); *name; name += wcslen(name) + 1) {
+    result.push_back(
+        xe::to_utf8(std::u16string(reinterpret_cast<const char16_t*>(name))));
+  }
+#else
+  // The first one that is set is used, like "pt_BR.UTF-8".
+  for (const char* variable : {"LC_ALL", "LC_MESSAGES", "LANG"}) {
+    const char* const value = std::getenv(variable);
+    if (value && *value) {
+      std::string name = value;
+      name.resize(std::min(name.find_first_of(".@"), name.size()));
+      std::ranges::replace(name, '_', '-');
+      result.push_back(name);
+      break;
+    }
+  }
+#endif
+  return result;
+}
+
+// Index in g_languages for the languages of the system. English if there's none
+// of them.
+size_t FindSystemLanguage() {
+  const auto primary = [](std::string_view id) {
+    return id.substr(0, id.find('-'));
+  };
+  for (const std::string& name : SystemLanguages()) {
+    // The same region first, then any other: pt-BR is better than English for
+    // pt-PT.
+    for (const bool any_region : {false, true}) {
+      for (size_t i = 0; i < g_languages.size(); ++i) {
+        const std::string_view id = g_languages[i].id;
+        if (any_region ? xe::utf8::equal_case(primary(id), primary(name))
+                       : xe::utf8::equal_case(id, name)) {
+          XELOGI("Language of the system: {}; using {}", name, id);
+          return i;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 
 void Initialize(const std::filesystem::path& user_folder) {
@@ -124,18 +190,26 @@ void Initialize(const std::filesystem::path& user_folder) {
   }
 
   ApplyLanguageOption();
+  if (cvars::ui_language.empty()) {
+    // From now on it's a choice like any other, that the settings can show.
+    OVERRIDE_string(ui_language, current_language().id);
+  }
 }
 
 const std::vector<Language>& languages() { return g_languages; }
 
 void ApplyLanguageOption() {
-  const auto it =
-      std::ranges::find(g_languages, cvars::ui_language, &Language::id);
   size_t index = 0;
-  if (it != g_languages.end()) {
-    index = size_t(it - g_languages.begin());
+  if (cvars::ui_language.empty()) {
+    index = FindSystemLanguage();
   } else {
-    XELOGW("Language {} not found; using English", cvars::ui_language);
+    const auto it =
+        std::ranges::find(g_languages, cvars::ui_language, &Language::id);
+    if (it != g_languages.end()) {
+      index = size_t(it - g_languages.begin());
+    } else {
+      XELOGW("Language {} not found; using English", cvars::ui_language);
+    }
   }
   g_current = index;
   g_current_texts = index < g_texts.size() ? g_texts[index].get() : nullptr;

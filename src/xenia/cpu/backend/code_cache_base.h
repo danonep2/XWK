@@ -353,8 +353,7 @@ class CodeCacheBase : public CodeCache {
           kIndirectionTableBase + kIndirectionTableSize);
     }
 
-    file_name_ =
-        fmt::format("xenia_code_cache_{}", Clock::QueryHostTickCount());
+    file_name_ = fmt::format("xwk_code_cache_{}", Clock::QueryHostTickCount());
     mapping_ = xe::memory::CreateFileMappingHandle(
         file_name_, kGeneratedCodeSize,
         xe::memory::PageAccess::kExecuteReadWrite, false);

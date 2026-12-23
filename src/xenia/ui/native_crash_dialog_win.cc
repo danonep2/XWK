@@ -180,7 +180,7 @@ bool ShowPlatformNativeCrashDialog(const CrashReport& report,
   config.cbSize = sizeof(config);
   config.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT;
   config.dwCommonButtons = TDCBF_CLOSE_BUTTON;
-  config.pszWindowTitle = L"Xenia Canary";
+  config.pszWindowTitle = L"XWK";
   config.pszMainIcon = TD_ERROR_ICON;
   config.pszMainInstruction = reinterpret_cast<LPCWSTR>(heading.c_str());
   config.pszContent = reinterpret_cast<LPCWSTR>(content.c_str());

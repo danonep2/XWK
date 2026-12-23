@@ -50,7 +50,7 @@ class VulkanTraceViewer final : public TraceViewer {
 
  private:
   explicit VulkanTraceViewer(xe::ui::WindowedAppContext& app_context)
-      : TraceViewer(app_context, "xenia-gpu-vulkan-trace-viewer") {}
+      : TraceViewer(app_context, "xwk-gpu-vulkan-trace-viewer") {}
 };
 
 }  // namespace vulkan

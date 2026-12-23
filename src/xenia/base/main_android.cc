@@ -108,7 +108,7 @@ void InitializeAndroidAppFromMainThread(int32_t api_level,
 
   // Multiple apps can be launched within one process - don't pass the actual
   // app name.
-  xe::InitializeLogging("xenia");
+  xe::InitializeLogging("xwk");
 
   xe::memory::AndroidInitialize();
 

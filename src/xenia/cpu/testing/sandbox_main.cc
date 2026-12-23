@@ -79,4 +79,4 @@ int main(std::vector<std::string>& args) {
 }  // namespace cpu
 }  // namespace xe
 
-XE_DEFINE_CONSOLE_APP("xenia-cpu-sandbox", xe::cpu::sandbox::main, "");
+XE_DEFINE_CONSOLE_APP("xwk-cpu-sandbox", xe::cpu::sandbox::main, "");

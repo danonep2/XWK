@@ -88,7 +88,7 @@ struct HostExceptionReport {
   }
 
   void DisplayExceptionMessage() {
-    MessageBoxA(nullptr, Report_Scratchbuffer, "Unhandled Exception in Xenia",
+    MessageBoxA(nullptr, Report_Scratchbuffer, "Unhandled Exception in XWK",
                 MB_ICONERROR);
   }
 

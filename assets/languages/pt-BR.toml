@@ -7,8 +7,9 @@ name = "Português (Brasil)"
 [strings]
 
 # src/xenia/emulator.cc
+"DISCLAIMER: XWK is not for enabling illegal activity, and support is unavailable for illegally obtained software. Use your own copy of each game.\n\nPlease respect this policy as no further reminders will be given.\n\nThe XWK documentation explains the requirements and how to run games and the Kinect.\n\nWould you like to open it?" = "AVISO: o XWK não se destina a viabilizar atividades ilegais, e não há suporte para software obtido ilegalmente. Use a sua própria cópia de cada jogo.\n\nRespeite esta política: este aviso não será exibido novamente.\n\nA documentação do XWK explica os requisitos e como usar os jogos e o Kinect.\n\nDeseja abri-la?"
 "Migration finished. Errors: {}." = "Migração concluída. Erros: {}."
-"For more information check xenia.log file." = "Veja mais informações no arquivo xenia.log."
+"For more information check xwk.log file." = "Veja mais informações no arquivo xwk.log."
 "Migration Status" = "Situação da migração"
 
 # src/xenia/emulator.h
@@ -165,7 +166,7 @@ name = "Português (Brasil)"
 "Details: {} ({:08X})" = "Detalhes: {} ({:08X})"
 "Title Launch Failed!" = "Falha ao iniciar o título!"
 "Unsupported format!\nXWK does not support running software in an archived format." = "Formato não compatível!\nO XWK não executa software em formato compactado."
-"Failed to launch title.\n\nCheck xenia.log for technical details." = "Falha ao iniciar o título.\n\nVeja os detalhes técnicos no xenia.log."
+"Failed to launch title.\n\nCheck xwk.log for technical details." = "Falha ao iniciar o título.\n\nVeja os detalhes técnicos no xwk.log."
 "Launch Failed" = "Falha ao iniciar"
 "The title requested another executable that could not be launched." = "O título pediu outro executável, que não pôde ser iniciado."
 

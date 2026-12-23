@@ -360,7 +360,7 @@ void GraphicsSystem::OnHostGpuLossFromAnyThread(bool is_responsible,
       "Graphics device lost (probably due to an internal error)";
 
   XELOGE("{} - backend {}, {}{}", kMessage, name(),
-         is_responsible ? "caused by Xenia" : "caused externally",
+         is_responsible ? "caused by XWK" : "caused externally",
          reason.empty() ? std::string() : fmt::format(", {}", reason));
   FlushLog();
 
