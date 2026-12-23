@@ -407,7 +407,7 @@ dword_result_t RtlDowncaseUnicodeChar_entry(word_t unicode_char) {
 DECLARE_XBOXKRNL_EXPORT1(RtlDowncaseUnicodeChar, kNone, kImplemented);
 
 // https://undocumented.ntinternals.net/UserMode/Undocumented%20Functions/Executable%20Images/RtlImageNtHeader.html
-static XIMAGE_NT_HEADERS32* ImageNtHeader(uint8_t* module) {
+static pe::PeHeaders* ImageNtHeader(uint8_t* module) {
   if (!module) {
     return nullptr;
   }
@@ -426,7 +426,7 @@ static XIMAGE_NT_HEADERS32* ImageNtHeader(uint8_t* module) {
   if (nt_magic != 0x4550) {  // 'PE'
     return nullptr;
   }
-  return reinterpret_cast<XIMAGE_NT_HEADERS32*>(nt_header);
+  return reinterpret_cast<pe::PeHeaders*>(nt_header);
 }
 
 pointer_result_t RtlImageNtHeader_entry(lpvoid_t module) {
@@ -450,42 +450,39 @@ dword_result_t RtlImageDirectoryEntryToData_entry(dword_t Base,
     aligned_base = Base & 0xFFFFFFFE;
     MappedAsImage = false;
   }
-  XIMAGE_NT_HEADERS32* nt_header =
+  pe::PeHeaders* nt_header =
       ImageNtHeader(ctx->TranslateVirtual<uint8_t*>(aligned_base));
 
   if (!nt_header) {
     return 0;
   }
-  if (nt_header->OptionalHeader.Magic != XIMAGE_NT_OPTIONAL_HDR32_MAGIC) {
+  if (nt_header->optional.magic != pe::kPe32Magic) {
     return 0;
   }
-  if (DirectoryEntry >= nt_header->OptionalHeader.NumberOfRvaAndSizes) {
+  if (DirectoryEntry >= nt_header->optional.directory_count) {
     return 0;
   }
-  uint32_t Address =
-      nt_header->OptionalHeader.DataDirectory[DirectoryEntry].VirtualAddress;
+  uint32_t Address = nt_header->optional.directories[DirectoryEntry].rva;
   if (!Address) {
     return 0;
   }
   xe::store_and_swap<uint32_t>(
       ctx->TranslateVirtual(Size),
-      nt_header->OptionalHeader.DataDirectory[DirectoryEntry].Size);
-  if (MappedAsImage || Address < nt_header->OptionalHeader.SizeOfHeaders) {
+      nt_header->optional.directories[DirectoryEntry].size);
+  if (MappedAsImage || Address < nt_header->optional.headers_size) {
     return aligned_base + Address;
   }
 
-  uint32_t n_sections = nt_header->FileHeader.NumberOfSections;
-  XIMAGE_SECTION_HEADER* v8 = reinterpret_cast<XIMAGE_SECTION_HEADER*>(
-      reinterpret_cast<char*>(&nt_header->OptionalHeader) +
-      nt_header->FileHeader.SizeOfOptionalHeader);
+  uint32_t n_sections = nt_header->coff.section_count;
+  const pe::SectionHeader* v8 = nt_header->sections();
   if (!n_sections) {
     return 0;
   }
 
   uint32_t i = 0;
   while (true) {
-    uint32_t section_virtual_address = v8->VirtualAddress;
-    uint32_t sizeof_section = v8->SizeOfRawData;
+    uint32_t section_virtual_address = v8->rva;
+    uint32_t sizeof_section = v8->raw_size;
     if (Address >= section_virtual_address &&
         Address < sizeof_section + section_virtual_address) {
       break;
@@ -498,7 +495,7 @@ dword_result_t RtlImageDirectoryEntryToData_entry(dword_t Base,
   }
 
   if (v8) {
-    return aligned_base + Address - v8->VirtualAddress;
+    return aligned_base + Address - v8->rva;
   }
   return 0;
 }

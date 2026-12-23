@@ -836,62 +836,62 @@ int XexModule::ReadPEHeaders() {
   const uint8_t* p = memory()->TranslateVirtual(base_address_);
 
   // Verify DOS signature (MZ).
-  auto doshdr = reinterpret_cast<const XIMAGE_DOS_HEADER*>(p);
-  if (doshdr->e_magic != XIMAGE_DOS_SIGNATURE) {
+  auto doshdr = reinterpret_cast<const pe::MzHeader*>(p);
+  if (doshdr->magic != pe::kMzMagic) {
     XELOGE("PE signature mismatch; likely bad decryption/decompression");
     return 1;
   }
 
   // Move to the NT header offset from the DOS header.
-  p += doshdr->e_lfanew;
+  p += doshdr->pe_offset;
 
   // Verify NT signature (PE\0\0).
-  auto nthdr = reinterpret_cast<const XIMAGE_NT_HEADERS32*>(p);
-  if (nthdr->Signature != XIMAGE_NT_SIGNATURE) {
+  auto nthdr = reinterpret_cast<const pe::PeHeaders*>(p);
+  if (nthdr->magic != pe::kPeMagic) {
     return 1;
   }
 
   // Verify matches an Xbox PE.
-  const XIMAGE_FILE_HEADER* filehdr = &nthdr->FileHeader;
-  if ((filehdr->Machine != XIMAGE_FILE_MACHINE_POWERPCBE) ||
-      !(filehdr->Characteristics & XIMAGE_FILE_32BIT_MACHINE)) {
+  const pe::CoffHeader* filehdr = &nthdr->coff;
+  if (filehdr->machine != pe::kMachineXenon ||
+      !(filehdr->flags & pe::kFlag32BitMachine)) {
     return 1;
   }
   // Verify the expected size.
-  if (filehdr->SizeOfOptionalHeader != XIMAGE_SIZEOF_NT_OPTIONAL_HEADER) {
+  if (filehdr->optional_header_size != sizeof(pe::OptionalHeader)) {
     return 1;
   }
 
   // Verify optional header is 32bit.
-  const XIMAGE_OPTIONAL_HEADER32* opthdr = &nthdr->OptionalHeader;
-  if (opthdr->Magic != XIMAGE_NT_OPTIONAL_HDR32_MAGIC) {
+  const pe::OptionalHeader* opthdr = &nthdr->optional;
+  if (opthdr->magic != pe::kPe32Magic) {
     return 1;
   }
   // Verify subsystem.
-  if (opthdr->Subsystem != XIMAGE_SUBSYSTEM_XBOX) {
+  if (opthdr->subsystem != pe::kSubsystemXbox) {
     return 1;
   }
 
   // Quick scan to determine bounds of sections.
   size_t upper_address = 0;
-  const XIMAGE_SECTION_HEADER* sechdr = XIMAGE_FIRST_SECTION(nthdr);
-  for (size_t n = 0; n < filehdr->NumberOfSections; n++, sechdr++) {
-    const size_t physical_address = opthdr->ImageBase + sechdr->VirtualAddress;
+  const pe::SectionHeader* sechdr = nthdr->sections();
+  for (size_t n = 0; n < filehdr->section_count; n++, sechdr++) {
+    const size_t physical_address = opthdr->image_base + sechdr->rva;
     upper_address =
-        std::max(upper_address, physical_address + sechdr->Misc.VirtualSize);
+        std::max(upper_address, physical_address + sechdr->virtual_size);
   }
 
   // Setup/load sections.
-  sechdr = XIMAGE_FIRST_SECTION(nthdr);
-  for (size_t n = 0; n < filehdr->NumberOfSections; n++, sechdr++) {
+  sechdr = nthdr->sections();
+  for (size_t n = 0; n < filehdr->section_count; n++, sechdr++) {
     PESection section;
-    memcpy(section.name, sechdr->Name, sizeof(sechdr->Name));
+    memcpy(section.name, sechdr->name, sizeof(sechdr->name));
     section.name[8] = 0;
-    section.raw_address = sechdr->PointerToRawData;
-    section.raw_size = sechdr->SizeOfRawData;
-    section.address = base_address_ + sechdr->VirtualAddress;
-    section.size = sechdr->Misc.VirtualSize;
-    section.flags = sechdr->Characteristics;
+    section.raw_address = sechdr->raw_offset;
+    section.raw_size = sechdr->raw_size;
+    section.address = base_address_ + sechdr->rva;
+    section.size = sechdr->virtual_size;
+    section.flags = sechdr->flags;
     pe_sections_.push_back(section);
   }
 
