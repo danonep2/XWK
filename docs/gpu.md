@@ -11,7 +11,7 @@ The Xenos runs commands supplied to it directly by the DirectX bare-bones driver
 via a ringbuffer located in system memory.
 
 The bulk of the command processing code is located at
-[src/xenia/gpu/command_processor.cc](../src/xenia/gpu/command_processor.cc)
+[src/xwk/gpu/command_processor.cc](../src/xwk/gpu/command_processor.cc)
 
 ### EDRAM
 
@@ -24,14 +24,14 @@ TODO: More documentation
 
 ### General
 
-See the top of [src/xenia/gpu/gpu_flags.cc](../src/xenia/gpu/gpu_flags.cc).
+See the top of [src/xwk/gpu/gpu_flags.cc](../src/xwk/gpu/gpu_flags.cc).
 
 `--vsync=false` will attempt to render the game as fast as possible instead of
 waiting for a fixed 60hz timer.
 
 ### Vulkan
 
-See the top of [src/xenia/gpu/vulkan/vulkan_gpu_flags.cc](../src/xenia/gpu/vulkan/vulkan_gpu_flags.cc).
+See the top of [src/xwk/gpu/vulkan/vulkan_gpu_flags.cc](../src/xwk/gpu/vulkan/vulkan_gpu_flags.cc).
 
 `vulkan_dump_disasm=true` "Dump shader disassembly. NVIDIA only supported."
 
@@ -73,7 +73,7 @@ D3D compiler to translate the ucode to binary. The D3D compiler is then
 used to disassemble the binary and display the optimized form. If
 `xe-gpu-shader-compiler` has been built the ucode will be passed to that
 for disassembly and that will then be passed through D3D compiler. If
-the output of D3D compiler on the xenia disassembly doesn't match the
+the output of D3D compiler on the xwk disassembly doesn't match the
 original D3D compiler output the box will turn red, indicating that the
 disassembly is broken. Finally, the right most box will show the
 translated shader in the desired format.
@@ -83,7 +83,7 @@ For more information and setup instructions see
 
 ### xe-gpu-trace-viewer
 
-To quickly iterate on graphical issues, xenia can dump frames (or sequences of
+To quickly iterate on graphical issues, xwk can dump frames (or sequences of
 frames) while running that can be opened and inspected in a separate app.
 
 The basic workflow is:
@@ -115,9 +115,9 @@ you to seek through them in the trace viewer. These files will get large.
 
 ### Command Buffer/Registers
 
-Registers documented at [src/xenia/gpu/register_table.inc](../src/xenia/gpu/register_table.inc).
+Registers documented at [src/xwk/gpu/register_table.inc](../src/xwk/gpu/register_table.inc).
 
-PM4 commands documented at [src/xenia/gpu/xenos.h](../src/xenia/gpu/xenos.h#L521).
+PM4 commands documented at [src/xwk/gpu/xenos.h](../src/xwk/gpu/xenos.h#L521).
 
 #### Performance Counters that may be read back by D3D
 

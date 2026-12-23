@@ -1,0 +1,34 @@
+/**
+ ******************************************************************************
+ * Xenia : Xbox 360 Emulator Research Project                                 *
+ ******************************************************************************
+ * Copyright 2015 Ben Vanik. All rights reserved.                             *
+ * Released under the BSD license - see LICENSE in the root for more details. *
+ ******************************************************************************
+ */
+
+#ifndef XWK_KERNEL_XAM_APPS_XGI_APP_H_
+#define XWK_KERNEL_XAM_APPS_XGI_APP_H_
+
+#include "xwk/kernel/kernel_state.h"
+#include "xwk/kernel/xam/app_manager.h"
+
+namespace xe {
+namespace kernel {
+namespace xam {
+namespace apps {
+
+class XgiApp : public App {
+ public:
+  explicit XgiApp(KernelState* kernel_state);
+
+  X_HRESULT DispatchMessageSync(uint32_t message, uint32_t buffer_ptr,
+                                uint32_t buffer_length) override;
+};
+
+}  // namespace apps
+}  // namespace xam
+}  // namespace kernel
+}  // namespace xe
+
+#endif  // XWK_KERNEL_XAM_APPS_XGI_APP_H_

@@ -18,7 +18,7 @@ import sys
 import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SOURCES = os.path.join(ROOT, "src", "xenia")
+SOURCES = os.path.join(ROOT, "src", "xwk")
 LANGUAGES = os.path.join(ROOT, "assets", "languages")
 
 # Between the i18n-begin and i18n-end marks, the texts that aren't for people:

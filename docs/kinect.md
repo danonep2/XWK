@@ -67,7 +67,7 @@ closes.
 ## How it works
 
 Kinect games link Microsoft's NUI library into their executable. When a game loads, XWK
-scans its image for the NUI entry points (`src/xenia/kernel/kinect/nui_signatures.cc`). Each
+scans its image for the NUI entry points (`src/xwk/kernel/kinect/nui_signatures.cc`). Each
 signature is a hash of the first 16 instructions of a function with branch displacements and
 16-bit immediates masked out, so the same library is recognized wherever it is linked. Only
 hashes are stored in the source, never game code.

@@ -182,7 +182,7 @@ add_library(mspack STATIC
 )
 target_compile_definitions(mspack PRIVATE HAVE_CONFIG_H)
 target_include_directories(mspack PUBLIC mspack)
-target_link_libraries(mspack PUBLIC xenia-base)
+target_link_libraries(mspack PUBLIC xwk-base)
 
 # ==============================================================================
 # pugixml
@@ -386,7 +386,7 @@ endif()
 # ==============================================================================
 # SDL3
 # ==============================================================================
-# Exposed to xenia as the `SDL3` target. Windows always builds the submodule.
+# Exposed to xwk as the `SDL3` target. Windows always builds the submodule.
 # Linux and macOS use the system SDL3 when there is one, and build the submodule
 # otherwise.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -402,7 +402,7 @@ if(SDL3_PKG_FOUND)
 elseif(SDL3_FRAMEWORK)
   target_link_libraries(SDL3 INTERFACE "${SDL3_FRAMEWORK}")
 else()
-  # Only the subsystems xenia uses: audio, events and gamepads, plus video for
+  # Only the subsystems xwk uses: audio, events and gamepads, plus video for
   # message boxes on Linux.
   if(WIN32)
     set(SDL_VIDEO OFF)
@@ -422,12 +422,12 @@ else()
   set(SDL_INSTALL OFF)
   # SDL fails to configure when an enabled X11 extension isn't installed. These
   # two are only for SDL's own windows (screensaver inhibit, mouse warping),
-  # which xenia doesn't use.
+  # which xwk doesn't use.
   set(SDL_X11_XSCRNSAVER OFF)
   set(SDL_X11_XTEST OFF)
   set(SDL_WAYLAND OFF)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    # xenia-base loads libSDL3.so at runtime for message boxes, so it has to be
+    # xwk-base loads libSDL3.so at runtime for message boxes, so it has to be
     # a shared library. It is placed next to the executable.
     set(SDL_SHARED ON)
     set(SDL_STATIC OFF)
@@ -446,7 +446,7 @@ else()
 endif()
 
 # ==============================================================================
-# FFmpeg (source in FFmpeg submodule, config overlay in ffmpeg-xenia)
+# FFmpeg (source in FFmpeg submodule, config overlay in ffmpeg-xwk)
 # ==============================================================================
 set(XE_HAS_GAS_ASM FALSE)
 if(XE_TARGET_AARCH64)
@@ -496,7 +496,7 @@ function(xe_add_gas_sources target)
         OUTPUT "${obj}"
         COMMAND "${XE_CLANG_ASM}" --target=aarch64-pc-windows-msvc
                 -I "${CMAKE_CURRENT_SOURCE_DIR}/FFmpeg"
-                -I "${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-xenia"
+                -I "${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-xwk"
                 -c "${src_abs}" -o "${obj}"
         DEPENDS "${src_abs}"
         COMMENT "Assembling ${src} with clang"
@@ -516,7 +516,7 @@ function(ffmpeg_common target)
     _USE_MATH_DEFINES
   )
   target_include_directories(${target} PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-xenia
+    ${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-xwk
     ${CMAKE_CURRENT_SOURCE_DIR}/FFmpeg
   )
 

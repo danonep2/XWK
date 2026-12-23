@@ -13,9 +13,9 @@
 #include <string>
 #include <vector>
 
-#include "xenia/base/console_app_main.h"
-#include "xenia/base/cvar.h"
-#include "xenia/base/platform.h"
+#include "xwk/base/console_app_main.h"
+#include "xwk/base/cvar.h"
+#include "xwk/base/platform.h"
 
 #define CATCH_CONFIG_RUNNER
 #include "third_party/catch/single_include/catch2/catch.hpp"

@@ -6,20 +6,20 @@ name = "Português (Brasil)"
 
 [strings]
 
-# src/xenia/emulator.cc
+# src/xwk/emulator.cc
 "DISCLAIMER: XWK is not for enabling illegal activity, and support is unavailable for illegally obtained software. Use your own copy of each game.\n\nPlease respect this policy as no further reminders will be given.\n\nThe XWK documentation explains the requirements and how to run games and the Kinect.\n\nWould you like to open it?" = "AVISO: o XWK não se destina a viabilizar atividades ilegais, e não há suporte para software obtido ilegalmente. Use a sua própria cópia de cada jogo.\n\nRespeite esta política: este aviso não será exibido novamente.\n\nA documentação do XWK explica os requisitos e como usar os jogos e o Kinect.\n\nDeseja abri-la?"
 "Migration finished. Errors: {}." = "Migração concluída. Erros: {}."
 "For more information check xwk.log file." = "Veja mais informações no arquivo xwk.log."
 "Migration Status" = "Situação da migração"
 
-# src/xenia/emulator.h
+# src/xwk/emulator.h
 "Preparing" = "Preparando"
 "Pending" = "Na fila"
 "Installing" = "Instalando"
 "Success" = "Concluído"
 "Failed" = "Falhou"
 
-# src/xenia/xbox.h
+# src/xwk/xbox.h
 "All" = "Todos"
 "Saved Game" = "Jogo salvo"
 "Marketplace Content" = "Conteúdo do Marketplace"
@@ -54,7 +54,7 @@ name = "Português (Brasil)"
 "Viral Video" = "Vídeo viral"
 "Community Game" = "Jogo da comunidade"
 
-# src/xenia/app/app_shell.cc
+# src/xwk/app/app_shell.cc
 "Today, {:%H:%M}" = "Hoje, {:%H:%M}"
 "Yesterday, {:%H:%M}" = "Ontem, {:%H:%M}"
 "{:%Y-%m-%d %H:%M}" = "{:%d/%m/%Y %H:%M}"
@@ -89,7 +89,7 @@ name = "Português (Brasil)"
 "Muted" = "Sem som"
 "Sound on" = "Com som"
 
-# src/xenia/app/content_list_dialog.cc
+# src/xwk/app/content_list_dialog.cc
 "Name: {}" = "Nome: {}"
 "Title Name: {} (Title ID: {:08X})" = "Nome do título: {} (ID do título: {:08X})"
 "Title ID: {:08X}" = "ID do título: {:08X}"
@@ -105,14 +105,14 @@ name = "Português (Brasil)"
 "Content List" = "Lista de conteúdo"
 "{}: none" = "{}: nenhum"
 
-# src/xenia/app/content_list_dialog.h
+# src/xwk/app/content_list_dialog.h
 "Xbox 360 Games" = "Jogos de Xbox 360"
 "XBLA Games" = "Jogos XBLA"
 "Demos" = "Demonstrações"
 "DLCs" = "DLCs"
 "Title Updates" = "Atualizações de título"
 
-# src/xenia/app/emulator_window.cc
+# src/xwk/app/emulator_window.cc
 "Installation Progress" = "Progresso da instalação"
 "Installation Path:" = "Local da instalação:"
 "Content Type: {}" = "Tipo de conteúdo: {}"
@@ -170,7 +170,7 @@ name = "Português (Brasil)"
 "Launch Failed" = "Falha ao iniciar"
 "The title requested another executable that could not be launched." = "O título pediu outro executável, que não pôde ser iniciado."
 
-# src/xenia/app/kinect_check_panel.cc
+# src/xwk/app/kinect_check_panel.cc
 "Starting the Kinect 360..." = "Iniciando o Kinect 360..."
 "Starting the emulated player..." = "Iniciando o jogador emulado..."
 "Kinect 360 not found. Check that it is plugged in (USB and power) and uses the WinUSB driver; the log has the details." = "Kinect 360 não encontrado. Confira se ele está conectado (USB e energia) e usa o driver WinUSB; os detalhes estão no log."
@@ -196,7 +196,7 @@ name = "Português (Brasil)"
 "Try again" = "Tentar de novo"
 "Turn off" = "Desligar"
 
-# src/xenia/app/profile_dialogs.cc
+# src/xwk/app/profile_dialogs.cc
 "No Profiles Found" = "Nenhum perfil encontrado"
 "There is no profile available! You will not be able to save without one.\n\nWould you like to create one?" = "Não há nenhum perfil! Sem um perfil, não é possível salvar o progresso.\n\nQuer criar um?"
 "Create Profile" = "Criar perfil"
@@ -214,7 +214,7 @@ name = "Português (Brasil)"
 "Delete Profile" = "Excluir perfil"
 "You're about to delete profile: {} (XUID: {:016X}). This will remove all data assigned to this profile including savefiles. Are you sure?" = "Você está prestes a excluir o perfil: {} (XUID: {:016X}). Todos os dados deste perfil serão apagados, incluindo os jogos salvos. Tem certeza?"
 
-# src/xenia/app/settings_view.cc
+# src/xwk/app/settings_view.cc
 "Hexadecimal" = "Hexadecimal"
 "General" = "Geral"
 "Graphics" = "Gráficos"
@@ -554,12 +554,12 @@ name = "Português (Brasil)"
 "Restore" = "Restaurar"
 "Cancel" = "Cancelar"
 
-# src/xenia/kernel/kernel_state.cc
+# src/xwk/kernel/kernel_state.cc
 "Warning!" = "Atenção!"
 "Title Update signature doesn't match. Skipping its application!" = "A assinatura da atualização de título não confere. Ela não será aplicada!"
 "Title Update signature doesn't match. This can cause unexpected issues or crashes!" = "A assinatura da atualização de título não confere. Isso pode causar problemas inesperados ou travamentos!"
 
-# src/xenia/kernel/xam/xam_ui.cc
+# src/xwk/kernel/xam/xam_ui.cc
 "OK" = "OK"
 "Select storage device" = "Selecione o dispositivo de armazenamento"
 "Choose a storage device for this game's content." = "Escolha um dispositivo de armazenamento para o conteúdo deste jogo."
@@ -569,12 +569,12 @@ name = "Português (Brasil)"
 "Assigned to slot: {}" = "Na posição: {}"
 "Profile is not signed in" = "O perfil não está conectado"
 
-# src/xenia/kernel/xam/ui/create_profile_ui.cc
+# src/xwk/kernel/xam/ui/create_profile_ui.cc
 "Gamertag" = "Gamertag"
 "Enter a gamertag" = "Digite uma gamertag"
 "Up to 15 letters, numbers and single spaces, starting with a letter." = "Até 15 letras, números e espaços simples, começando com uma letra."
 
-# src/xenia/kernel/xam/ui/game_achievements_ui.cc
+# src/xwk/kernel/xam/ui/game_achievements_ui.cc
 "Secret trophy" = "Conquista secreta"
 "Hidden description" = "Descrição oculta"
 "Unlocked: Online {:%Y-%m-%d %H:%M}" = "Desbloqueada: on-line {:%d/%m/%Y %H:%M}"
@@ -584,7 +584,7 @@ name = "Português (Brasil)"
 "Show locked achievements information" = "Mostrar informações das conquistas bloqueadas"
 "No achievements data!" = "Sem dados de conquistas!"
 
-# src/xenia/kernel/xam/ui/gamercard_ui.cc
+# src/xwk/kernel/xam/ui/gamercard_ui.cc
 "United Arab Emirates" = "Emirados Árabes Unidos"
 "Albania" = "Albânia"
 "Armenia" = "Armênia"
@@ -764,16 +764,16 @@ name = "Português (Brasil)"
 "Save" = "Salvar"
 "Saving disabled! Invalid gamertag provided." = "Não é possível salvar! A gamertag é inválida."
 
-# src/xenia/kernel/xam/ui/keyboard_ui.cc
+# src/xwk/kernel/xam/ui/keyboard_ui.cc
 "Keyboard Input" = "Entrada de texto"
 "Paste" = "Colar"
 
-# src/xenia/kernel/xam/ui/passcode_ui.cc
+# src/xwk/kernel/xam/ui/passcode_ui.cc
 "Enter Pass Code" = "Digite a senha"
 "Enter your Xbox LIVE pass code." = "Digite a sua senha do Xbox LIVE."
 "Sign In" = "Entrar"
 
-# src/xenia/kernel/xam/ui/title_info_ui.cc
+# src/xwk/kernel/xam/ui/title_info_ui.cc
 "{}'s Games List" = "Lista de jogos de {}"
 "{}/{} Achievements unlocked ({} Gamerscore)" = "{}/{} conquistas desbloqueadas ({} de gamerscore)"
 "Last played: {:%Y-%m-%d %H:%M}" = "Jogado pela última vez: {:%d/%m/%Y %H:%M}"

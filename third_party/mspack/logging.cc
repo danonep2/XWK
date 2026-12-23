@@ -1,8 +1,8 @@
-#include "xenia/base/logging.h"
+#include "xwk/base/logging.h"
 
 #include <cstdarg>
 
-extern "C" void xenia_log(const char* fmt, ...) {
+extern "C" void xwk_log(const char* fmt, ...) {
   char buffer[128];
   va_list args;
   va_start(args, fmt);

@@ -118,7 +118,7 @@ xb genspirv
 
 `xb devenv --ide=clion` runs the same configure as `xb build` (Ninja
 Multi-Config in `build/`) and opens the project folder in CLion, which
-imports the presets in `CMakePresets.json`. Then build/run the `xenia-app`
+imports the presets in `CMakePresets.json`. Then build/run the `xwk-app`
 target. With only Build Tools installed, plain `xb devenv` picks CLion.
 The launcher (`clion64` or `clion`) must be on PATH; otherwise pass it with
 `--clion-path="C:\Program Files\JetBrains\CLion\bin\clion64.exe"` or open the
@@ -133,7 +133,7 @@ the old Visual Studio entry and add (+) a new one, then reload.
 
 #### Debugging
 
-VS behaves oddly with the debug paths. Open the 'xenia-app' project properties
+VS behaves oddly with the debug paths. Open the 'xwk-app' project properties
 and set the 'Command' to `$(SolutionDir)$(TargetPath)` and the
 'Working Directory' to `$(SolutionDir)..\..`. You can specify flags and
 the file to run in the 'Command Arguments' field (or use `--flagfile=flags.txt`).

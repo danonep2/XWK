@@ -22,7 +22,7 @@ Each submodule carries its own license file. Summary as checked on 2026-12-15:
 | **libusb** | **LGPL 2.1** |
 
 FFmpeg and libusb are LGPL. They are built from the source in `third_party/` and that source
-(including Xenia's FFmpeg configuration in `third_party/ffmpeg-xenia`) is part of this
+(including Xenia's FFmpeg configuration in `third_party/ffmpeg-xwk`) is part of this
 repository, so anyone can rebuild XWK with a modified version of them.
 
 ## Assets

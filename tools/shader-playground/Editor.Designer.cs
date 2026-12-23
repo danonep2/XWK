@@ -182,7 +182,7 @@
       this.label3.Name = "label3";
       this.label3.Size = new System.Drawing.Size(191, 13);
       this.label3.TabIndex = 4;
-      this.label3.Text = "xenia-gpu-shader-compiler Disassembly";
+      this.label3.Text = "xwk-gpu-shader-compiler Disassembly";
       // 
       // translationComboBox
       // 

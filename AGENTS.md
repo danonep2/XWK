@@ -54,15 +54,16 @@ machine, reuse its code where it fits; do not change that project from here.
 
 | Path | Content |
 |---|---|
-| `src/xenia/...` | Xenia Canary sources (upstream) |
-| `src/xenia/kinect/` | XWK: Kinect support (NUI replacement, sensor, pose tracking) |
+| `src/xwk/...` | Sources from Xenia Canary, with the names of XWK (`tools/upstream/rename.py`) |
+| `src/xwk/kernel/kinect/`, `src/xwk/kinect_real/` | XWK: Kinect support (NUI replacement, sensor, pose tracking) |
 | `README.md`, `THIRD_PARTY.md` | User-facing docs (English) |
 | `HISTORICO.md` | Local project log (not in Git) |
 | `deps/` | Local binary dependencies (ignored) |
 | `work/` | Game files, logs, captures (ignored, never committed) |
 
-The `upstream` remote points to Xenia Canary. To pull upstream changes, merge
-`upstream/canary_experimental` into `main`.
+The `upstream` remote points to Xenia Canary. Its folders, files and identifiers
+have other names here (`src/xenia`, `xenia-app`, `XENIA_*`), so never merge it directly: run
+`git fetch upstream`, then `python tools/upstream/merge.py`, and solve the conflicts that are left.
 
 ## Known pitfalls
 

@@ -17,10 +17,10 @@ IF %_RESULT% NEQ 0 (
 
 
 REM ============================================================================
-REM Trampoline into xenia-build.py
+REM Trampoline into xwk-build.py
 REM ============================================================================
 
-"%PYTHON_EXE%" "%DIR%\xenia-build.py" %*
+"%PYTHON_EXE%" "%DIR%\xwk-build.py" %*
 EXIT /b %ERRORLEVEL%
 
 

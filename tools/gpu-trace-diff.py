@@ -44,7 +44,7 @@ def main():
                                    description='Run and diff GPU traces.')
   parser.add_argument(
       '-x', '--executable',
-      default='build/bin/Windows/Debug/xenia-gpu-vulkan-trace-dump.exe')
+      default='build/bin/Windows/Debug/xwk-gpu-vulkan-trace-dump.exe')
   parser.add_argument('-t', '--trace_file', action='append')
   parser.add_argument('-p', '--trace_path')
   parser.add_argument('-o', '--output_path', default='')
@@ -63,7 +63,7 @@ def main():
   trace_files = args['trace_file'] or []
   if args['trace_path']:
     for child_path in os.listdir(args['trace_path']):
-      if (os.path.splitext(child_path)[1] == '.xenia_gpu_trace'):
+      if (os.path.splitext(child_path)[1] == '.xwk_gpu_trace'):
         trace_files.append(os.path.join(args['trace_path'], child_path))
 
   # If the user passed no args, die nicely.

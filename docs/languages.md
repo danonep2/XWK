@@ -44,7 +44,7 @@ Hindi, aren't drawn correctly by the interface library.
 ## Texts in the code
 
 - `Tr("Text")` gives the text in the current language, and `TrFormat("Name: {}", name)` is
-  `fmt::format` with a translated format ([`i18n.h`](../src/xenia/base/i18n.h)).
+  `fmt::format` with a translated format ([`i18n.h`](../src/xwk/base/i18n.h)).
 - Lists of texts that are translated later go between `// i18n-begin` and `// i18n-end`
   comments, or in `TrMark("Text")`. The settings pages are inside these marks: a new option only
   needs its English texts.

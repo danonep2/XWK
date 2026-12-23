@@ -86,7 +86,7 @@ jobs:
 
       - name: Build XWK
         run: >-
-          python xenia-build.py build --config=Release --target=xenia-app
+          python xwk-build.py build --config=Release --target=xwk-app
           --cmake-define CMAKE_C_COMPILER_LAUNCHER=sccache
           --cmake-define CMAKE_CXX_COMPILER_LAUNCHER=sccache
 

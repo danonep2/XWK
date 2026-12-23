@@ -28,13 +28,13 @@ Contributions that do will be removed and the author banned.
 
 **Never commit game content**: disc images, executables (`.xex`), extracted assets, memory
 dumps, captures or byte sequences copied from a game. When XWK needs to recognize code inside a
-game (see `src/xenia/kernel/kinect/nui_signatures.cc`), store only hashes, never the bytes.
+game (see `src/xwk/kernel/kinect/nui_signatures.cc`), store only hashes, never the bytes.
 
 ## Code
 
 - Follow [docs/style_guide.md](../docs/style_guide.md) and run `xb format` before committing.
 - Everything in the repository is written in English: code, comments, docs, commit messages.
-- New files start with the XWK header used in `src/xenia/kernel/kinect/`. Keep the original
+- New files start with the XWK header used in `src/xwk/kernel/kinect/`. Keep the original
   copyright header in files inherited from Xenia Canary.
 - Where code depends on how the console or a game behaves, leave a comment saying how that was
   found out (call arguments and results, logs, the game's title ID), and whether it is

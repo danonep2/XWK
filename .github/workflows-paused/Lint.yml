@@ -31,4 +31,4 @@ jobs:
           sudo apt-get -y update
           sudo apt-get -y install clang-format-${{ inputs.llvm_version }}
       - name: Lint
-        run: ./xenia-build.py lint --all
+        run: ./xwk-build.py lint --all

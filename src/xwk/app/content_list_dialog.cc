@@ -1,0 +1,333 @@
+/**
+ ******************************************************************************
+ * Xenia : Xbox 360 Emulator Research Project                                 *
+ ******************************************************************************
+ * Copyright 2026 Xenia Canary. All rights reserved.                          *
+ * Released under the BSD license - see LICENSE in the root for more details. *
+ ******************************************************************************
+ */
+
+#include <filesystem>
+
+#include "xwk/app/emulator_window.h"
+#include "xwk/base/i18n.h"
+#include "xwk/base/png_utils.h"
+#include "xwk/base/system.h"
+#include "xwk/kernel/util/shim_utils.h"
+#include "xwk/kernel/xam/xam_ui.h"
+#include "xwk/kernel/xam/xcontent/xcontent_package_directory.h"
+
+#include "xwk/app/content_list_dialog.h"
+
+#include "third_party/fmt/include/fmt/format.h"
+
+namespace xe {
+namespace app {
+
+bool isBootableType(XContentType type) {
+  return type == XContentType::kArcadeTitle ||
+         type == XContentType::kGameDemo ||
+         type == XContentType::kInstalledGame ||
+         type == XContentType::kXbox360Title;
+}
+
+void ContentListDialog::Initialize() {
+  size_t current_index = 0;
+
+  auto get_content = [=, this, &current_index](XContentType type) {
+    const auto entries = content_manager_->ListContent(
+        0, 0, kernel::kDashboardID, type, xe::kernel::xam::XContentFlag::kNone);
+
+    for (const auto& entry : entries) {
+      const auto package = content_manager_->OpenPackage(0, entry);
+      if (!package) {
+        continue;
+      }
+
+      ContentListEntry content_entry{
+          .index = current_index++,
+          .title_id = package->GetContentMetadata().title_id,
+          .size = package->GetPackageSize(),
+          .is_package = package->GetPackageType() ==
+                        kernel::xam::ContentPackageType::Package,
+          .name = entry.display_name(),
+          .path = package->GetPackageHostPath(),
+      };
+
+      content_entry.title_name = package->GetContainerMetadata()->title_name();
+
+      std::vector<uint8_t> buffer{};
+
+      if (package->GetThumbnail(buffer) == X_ERROR_SUCCESS) {
+        content_entry.icon = imgui_drawer()->LoadImGuiIcon(buffer);
+      }
+
+      enumerated_entries_[type].push_back(std::move(content_entry));
+    }
+
+    if (enumerated_entries_.contains(type) &&
+        enumerated_entries_[type].size() > 1) {
+      std::ranges::sort(enumerated_entries_[type], {},
+                        &ContentListEntry::title_id);
+    }
+  };
+
+  for (const auto& [_, types] : typesToEnumerate) {
+    for (const auto& type : types) {
+      get_content(type);
+    }
+  }
+}
+
+void ContentListDialog::OnCategoryDraw(
+    ImGuiIO& io, const XContentType type,
+    const std::vector<ContentListEntry>& entries) {
+  // Add optional search?
+  if (ImGui::BeginTable("", 2, ImGuiTableFlags_BordersInnerH)) {
+    ImGui::TableNextRow(0, xe::ui::default_image_icon_size.y);
+
+    for (const auto& entry : entries) {
+      OnEntryDraw(io, type, entry);
+    }
+
+    ImGui::EndTable();
+  }
+}
+
+void ContentListDialog::OnEntryDraw(ImGuiIO& io, const XContentType type,
+                                    const ContentListEntry& entry) {
+  auto size_to_string = [](size_t bytes) -> std::string {
+    constexpr const char* units[] = {"B", "KiB", "MiB", "GiB"};
+    double v = static_cast<double>(bytes);
+    int i = 0;
+    while (v >= 1024.0 && i < xe::countof(units) - 1) {
+      v /= 1024.0;
+      ++i;
+    }
+    return i == 0 ? std::format("{} B", bytes)
+                  : std::format("{:.1f} {}", v, units[i]);
+  };
+
+  const auto start_position = ImGui::GetCursorPos();
+  // First Column
+  ImGui::TableSetColumnIndex(0);
+  ui::TitleIcon(entry.icon.get());
+
+  // Second Column
+  ImGui::TableNextColumn();
+  ImGui::TextUnformatted(TrFormat("Name: {}", xe::to_utf8(entry.name)).c_str());
+
+  if (!entry.title_name.empty()) {
+    ImGui::TextUnformatted(TrFormat("Title Name: {} (Title ID: {:08X})",
+                                    xe::to_utf8(entry.title_name),
+                                    entry.title_id)
+                               .c_str());
+  } else {
+    ImGui::TextUnformatted(
+        TrFormat("Title ID: {:08X}", entry.title_id).c_str());
+  }
+
+  ImGui::TextUnformatted(entry.is_package
+                             ? Tr("Content Installation Type: Package")
+                             : Tr("Content Installation Type: Directory"));
+  ImGui::TextUnformatted(
+      TrFormat("Installation Size: {}", size_to_string(entry.size)).c_str());
+  if (entry.is_package) {
+    ImGui::TextUnformatted(
+        TrFormat("Filename: {}", xe::path_to_utf8(entry.path.filename()))
+            .c_str());
+  }
+
+  // Third Column
+  ImGui::TableNextColumn();
+  const ImVec2 end_draw_position =
+      ImVec2(ImGui::GetCursorPos().x - start_position.x,
+             ImGui::GetCursorPos().y - start_position.y);
+
+  ImGui::SetCursorPos(start_position);
+  if (ImGui::Selectable(fmt::format("##{:08X}Selectable", entry.index).c_str(),
+                        selected_entry_ == entry.index,
+                        ImGuiSelectableFlags_SpanAllColumns,
+                        end_draw_position)) {
+    selected_entry_ = entry.index;
+    ImGui::OpenPopup(
+        fmt::format("##{}Popup-{}", entry.index, xe::to_utf8(entry.name))
+            .c_str());
+  }
+
+  if (ImGui::BeginPopupContextItem(
+          fmt::format("##{}Popup-{}", entry.index, xe::to_utf8(entry.name))
+              .c_str())) {
+    selected_entry_ = entry.index;
+
+    if (isBootableType(type)) {
+      ImGui::BeginDisabled(emulator_window_.emulator()->is_title_open());
+      if (ImGui::MenuItem(Tr("Start title"), nullptr, nullptr, true)) {
+        pending_boot_ = {&entry};
+      }
+
+      ImGui::EndDisabled();
+    }
+
+    if (ImGui::MenuItem(Tr("Open location"), nullptr, nullptr, true)) {
+      if (entry.is_package) {
+        std::thread path_open(LaunchFileExplorer, entry.path.parent_path());
+        path_open.detach();
+      } else {
+        std::thread path_open(LaunchFileExplorer, entry.path);
+        path_open.detach();
+      }
+    }
+    if (entry.is_package) {
+      if (ImGui::MenuItem(Tr("Extract"), nullptr, nullptr, true)) {
+        const auto path = entry.path;
+        emulator_window_.window()->app_context().CallInUIThread(
+            [emulator_window = &emulator_window_, path]() {
+              emulator_window->ExtractContent(path);
+            });
+      }
+    }
+
+    ImGui::BeginDisabled(emulator_window_.emulator()->is_title_open());
+    if (ImGui::BeginMenu(Tr("Delete"))) {
+      if (ImGui::MenuItem(Tr("Yes, delete it!"))) {
+        pending_deletion_ = {type, &entry};
+      }
+      ImGui::EndMenu();
+    }
+    ImGui::EndDisabled();
+
+    ImGui::EndPopup();
+  }
+}
+
+void ContentListDialog::OnDraw(ImGuiIO& io) {
+  ExecutePendingStart();
+  ExecutePendingDeletion();
+
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+  const auto viewport_size = ImGui::GetMainViewport()->Size;
+  ImGui::SetNextWindowSizeConstraints(
+      ImVec2(viewport_size.x * 0.05f, viewport_size.y * 0.05f),
+      ImVec2(viewport_size.x * 0.75f, viewport_size.y * 0.85f));
+
+  bool dialog_open = true;
+  if (!ImGui::Begin(
+          Tr("Content List"), &dialog_open,
+          ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
+    ImGui::End();
+    return;
+  }
+
+  if (ImGui::BeginTabBar("mainTab")) {
+    for (const auto& [name, types] : typesToEnumerate) {
+      if (ImGui::BeginTabItem(Tr(name))) {
+        bool is_everything_empty = true;
+        for (const auto& type : types) {
+          if (enumerated_entries_.contains(type)) {
+            is_everything_empty = false;
+            OnCategoryDraw(io, type, enumerated_entries_.at(type));
+          }
+        }
+        if (is_everything_empty) {
+          ImGui::TextUnformatted(TrFormat("{}: none", Tr(name)).c_str());
+        }
+        ImGui::EndTabItem();
+      }
+    }
+    ImGui::EndTabBar();
+  }
+
+  if (!dialog_open) {
+    Close();
+    ImGui::End();
+    emulator_window_.ToggleContentListDialog();
+    return;
+  }
+
+  ImGui::End();
+}
+
+void ContentListDialog::ExecutePendingStart() {
+  if (pending_boot_ && !emulator_window_.emulator()->is_title_open()) {
+    // Path must be provided as a copy, not reference.
+    const auto path = pending_boot_.value()->path;
+    pending_boot_.reset();
+
+    // XWK: in the UI thread, that owns the dialogs, after this frame.
+    emulator_window_.app_context().CallInUIThreadDeferred(
+        [emulator_window = &emulator_window_, path] {
+          emulator_window->RunTitle(path);
+        });
+  }
+}
+
+void ContentListDialog::ExecutePendingDeletion() {
+  if (!pending_deletion_) {
+    return;
+  }
+
+  const auto [type, entry] = pending_deletion_.value();
+  pending_deletion_.reset();
+
+  const auto file_to_delete = entry->path;
+  const bool is_directory_package = !entry->is_package;
+
+  if (std::erase_if(enumerated_entries_[type], [&](const ContentListEntry& e) {
+        return &e == entry;
+      }) == 0) {
+    return;
+  }
+
+  if (enumerated_entries_[type].empty()) {
+    enumerated_entries_.erase(type);
+  }
+
+  // Before removing anything ensure that path is located within content.
+  // We REALLY don't want to yeet everything!
+  const auto content_dir = emulator_window_.emulator()->content_root() /
+                           kernel::xam::kCommonContentDirectory;
+  if (!xe::path_to_utf8(file_to_delete)
+           .starts_with(xe::path_to_utf8(content_dir))) {
+    return;
+  }
+
+  std::error_code ec;
+  std::filesystem::remove_all(file_to_delete, ec);
+
+  // Remove header file for "directory" type packages
+  if (is_directory_package) {
+    const auto header_path =
+        file_to_delete.parent_path().parent_path() /
+        kernel::xam::kGameContentHeaderDirName /
+        fmt::format("{:08X}", static_cast<uint32_t>(type)) /
+        (file_to_delete.filename() += ".header");
+    std::filesystem::remove(header_path, ec);  // fine if it doesn't exist
+  }
+
+  for (auto path = file_to_delete.parent_path();
+       path.filename() != kernel::xam::kCommonContentDirectory &&
+       path != path.parent_path();
+       path = path.parent_path()) {
+    if (!std::filesystem::exists(path, ec)) {
+      continue;
+    }
+
+    const auto dirs = xe::filesystem::ListDirectories(path);
+    const bool header_dir =
+        dirs.size() == 1 && xe::path_to_utf8(dirs[0].name.filename()) ==
+                                kernel::xam::kGameContentHeaderDirName;
+
+    const bool is_empty = std::filesystem::is_empty(path, ec);
+
+    if (ec || (!is_empty && !header_dir)) {
+      break;
+    }
+
+    std::filesystem::remove_all(path, ec);
+  }
+}
+
+}  // namespace app
+}  // namespace xe

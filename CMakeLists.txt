@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 if(APPLE)
-  project(xenia LANGUAGES C CXX OBJCXX)
+  project(xwk LANGUAGES C CXX OBJCXX)
   set(CMAKE_OBJCXX_STANDARD 20)
   set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 else()
-  project(xenia LANGUAGES C CXX)
+  project(xwk LANGUAGES C CXX)
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -34,11 +34,11 @@ endif()
 message(STATUS "Target architecture: XE_TARGET_AARCH64=${XE_TARGET_AARCH64} XE_TARGET_X86_64=${XE_TARGET_X86_64} (CMAKE_SYSTEM_PROCESSOR=${CMAKE_SYSTEM_PROCESSOR})")
 
 # Options
-option(XENIA_BUILD_TESTS "Build test suites" OFF)
-option(XENIA_BUILD_MISC "Build misc subprojects (trace viewers, shader compiler, vfs-dump, demos)" OFF)
-option(XENIA_ENABLE_GPU_TRACE "Enable GPU trace capture in Release" OFF)
+option(XWK_BUILD_TESTS "Build test suites" OFF)
+option(XWK_BUILD_MISC "Build misc subprojects (trace viewers, shader compiler, vfs-dump, demos)" OFF)
+option(XWK_ENABLE_GPU_TRACE "Enable GPU trace capture in Release" OFF)
 
-if(XENIA_ENABLE_GPU_TRACE)
+if(XWK_ENABLE_GPU_TRACE)
   add_compile_definitions(XE_OPTION_GPU_TRACE=1)
 endif()
 
@@ -46,7 +46,7 @@ endif()
 add_compile_definitions(XE_OPTION_PROFILING=0)
 add_compile_definitions(XE_OPTION_PROFILING_UI=0)
 
-if(XENIA_BUILD_TESTS)
+if(XWK_BUILD_TESTS)
   enable_testing()
   include(${PROJECT_SOURCE_DIR}/third_party/catch/contrib/Catch.cmake)
 endif()
@@ -88,10 +88,10 @@ file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/scratch")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Include helpers
-include(cmake/XeniaHelpers.cmake)
+include(cmake/XwkHelpers.cmake)
 
 # Generate version.h (git branch/commit) in the build directory
-include(cmake/XeniaVersion.cmake)
+include(cmake/XwkVersion.cmake)
 
 # Global include directories (these apply to all targets via directory scope)
 include_directories(
@@ -350,9 +350,9 @@ add_subdirectory(third_party)
 
 # Xenia source modules (xe_target_defaults applies -Werror)
 set(CMAKE_FOLDER "src")
-add_subdirectory(src/xenia)
+add_subdirectory(src/xwk)
 
 set(CMAKE_FOLDER "")
 
 # Set default startup project for Visual Studio
-set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT xenia-app)
+set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT xwk-app)
