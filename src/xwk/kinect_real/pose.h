@@ -6,7 +6,7 @@
  ******************************************************************************
  */
 
-// Ported from the Just Dance 2014 static-recompilation port (same author).
+// Ported from an earlier local project of the same author.
 
 #pragma once
 // Pose estimation for the Kinect port: RTMPose-m Halpe26 (ONNX Runtime, CPU) on the

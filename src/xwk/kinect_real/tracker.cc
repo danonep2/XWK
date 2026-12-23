@@ -6,7 +6,7 @@
  ******************************************************************************
  */
 
-// Ported from the Just Dance 2014 static-recompilation port (same author).
+// Ported from an earlier local project of the same author.
 
 #include "xwk/kinect_real/tracker.h"
 #include "xwk/kinect_real/kinect_log.h"

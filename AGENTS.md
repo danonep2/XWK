@@ -18,10 +18,6 @@ games that need them.
   ONNX Runtime plus depth), or from an emulated player.
 - First test targets: Just Dance 2014, 2018 and 2019 (USA).
 
-Prior work: the maintainer's local static-recompilation port of Just Dance 2014 (not public;
-its project log documents the NUI findings for that game). Where it is available on the
-machine, reuse its code where it fits; do not change that project from here.
-
 ## Mandatory rules
 
 1. **Keep `HISTORICO.md` up to date.** It is a local file: it is **not** committed and is
@@ -38,7 +34,7 @@ machine, reuse its code where it fits; do not change that project from here.
    translations of the interface: new texts of the interface use `Tr`, see `docs/languages.md`.
 5. **Commit each finished step** with a Conventional Commits message (`feat:`, `fix:`,
    `docs:`, `chore:` ...), after checking `git status` that no game content or large files
-   are staged. Then push `main` to `origin` (the private GitHub repository `danonep2/XWK`); the user asked for every commit to be pushed. Never push to `upstream`.
+   are staged. Then push `main` to `origin` (the public GitHub repository `danonep2/XWK`); the user asked for every commit to be pushed. Never push to `upstream`.
 6. **Keep the Xenia license and notices.** Keep the copyright headers of inherited files and
    the `LICENSE` file. Do not use the Xenia name to promote XWK ("based on Xenia Canary" as
    credit is fine). New third-party code must have a compatible license; record it in

@@ -6,7 +6,7 @@
  ******************************************************************************
  */
 
-// Ported from the Just Dance 2014 static-recompilation port (same author).
+// Ported from an earlier local project of the same author.
 
 #pragma once
 // Live skeleton tracking: a worker thread takes each Kinect color frame, finds the
