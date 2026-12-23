@@ -54,7 +54,7 @@ machine, reuse its code where it fits; do not change that project from here.
 
 | Path | Content |
 |---|---|
-| `src/xwk/...` | Sources from Xenia Canary, with the names of XWK (`tools/upstream/rename.py`) |
+| `src/xwk/...` | Sources from Xenia Canary, with the names of XWK (see `tools/upstream/merge.py`) |
 | `src/xwk/kernel/kinect/`, `src/xwk/kinect_real/` | XWK: Kinect support (NUI replacement, sensor, pose tracking) |
 | `README.md`, `THIRD_PARTY.md` | User-facing docs (English) |
 | `HISTORICO.md` | Local project log (not in Git) |
