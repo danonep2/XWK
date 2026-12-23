@@ -15,4 +15,5 @@ Releases are created by hand only, with the **Create release** workflow
 
 The workflow stops before building if the notes are missing or if the version already exists. Then it
 builds XWK for Windows from `main`, creates the tag `v<version>` and publishes the release with
-`xwk_v<version>_windows_x64.7z`.
+`xwk_v<version>_windows_x64.7z`: `xwk.exe`, `LICENSE`, `THIRD_PARTY.md` and
+`THIRD_PARTY_LICENSES.txt` (see `tools/licenses/collect.py`).

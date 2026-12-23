@@ -97,8 +97,13 @@ jobs:
             echo "::error:: Executable is too small."
             exit 1
           }
+          python tools/licenses/collect.py THIRD_PARTY_LICENSES.txt
+          if ($LASTEXITCODE -ne 0) {
+            echo "::error:: The third-party licenses could not be collected."
+            exit 1
+          }
           $path="xwk_windows.7z"
-          7z a $path .\build\bin\Windows\Release\xwk.exe LICENSE THIRD_PARTY.md -mx9 -bb3
+          7z a $path .\build\bin\Windows\Release\xwk.exe LICENSE THIRD_PARTY.md THIRD_PARTY_LICENSES.txt -mx9 -bb3
           if ((Get-Item "$path").Length -le 100000) {
             echo "::error:: Archive is too small."
             exit 1

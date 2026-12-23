@@ -11,7 +11,7 @@ Each submodule carries its own license file. Summary as checked on 2026-12-15:
 | Component | License |
 |---|---|
 | xbyak, capstone, rapidcsv, snappy, xxHash, zstd (BSD option) | BSD |
-| imgui, fmt, tomlplusplus, cxxopts, pugixml, discord-rpc, disruptorplus, aes_128, FidelityFX CAS/FSR, VulkanMemoryAllocator, DirectX-Headers, rapidjson, date | MIT |
+| imgui, fmt, tomlplusplus, cxxopts, pugixml, discord-rpc, disruptorplus, aes_128, FidelityFX CAS/FSR, VulkanMemoryAllocator, DirectX-Headers, rapidjson, date, tabulate | MIT |
 | ZArchive | MIT-0 |
 | SDL3, zlib-ng | zlib |
 | Catch2, utfcpp | Boost Software License 1.0 |
@@ -21,9 +21,32 @@ Each submodule carries its own license file. Summary as checked on 2026-12-15:
 | **FFmpeg** (configured as "LGPL version 2.1 or later", no GPL parts) | **LGPL 2.1+** |
 | **libusb** | **LGPL 2.1** |
 
-FFmpeg and libusb are LGPL. They are built from the source in `third_party/` and that source
-(including Xenia's FFmpeg configuration in `third_party/ffmpeg-xwk`) is part of this
+## Inherited from Xenia Canary (files copied in `third_party/`)
+
+| Component | License |
+|---|---|
+| **libmspack** (`mspack`, LZX decompression) | **LGPL 2.1** |
+| FXAA | BSD 3-Clause |
+| half, DES (`crypto/des`), RenderDoc API header (`renderdoc`) | MIT |
+| TinySHA1 (`crypto`) | ISC |
+| SHA-256 (`crypto`, Stephan Brumme) | zlib |
+| Rijndael (`crypto`), microprofile | Public domain |
+| stb | MIT or public domain |
+| LLVM support headers (`llvm`) | University of Illinois/NCSA |
+| DXBC checksum (`dxbc`, AMD), derived from the RSA Data Security, Inc. MD5 Message Digest Algorithm | RSA MD5 notice, in the file |
+
+Not part of the emulator, only used to develop it: `clang-format` scripts (Apache 2.0 with LLVM
+exceptions, and University of Illinois/NCSA), cpplint (BSD), `tools/vswhere` (MIT) and the patches
+for GNU binutils in `binutils`, which is GPL and is not included.
+
+## LGPL components and license texts
+
+FFmpeg, libmspack and libusb are LGPL. They are built from the source in `third_party/` and that
+source (including Xenia's FFmpeg configuration in `third_party/ffmpeg-xwk`) is part of this
 repository, so anyone can rebuild XWK with a modified version of them.
+
+The packages built by GitHub Actions carry the full license texts in `THIRD_PARTY_LICENSES.txt`,
+written by `tools/licenses/collect.py`. When a component is added, add it there and here.
 
 ## Assets
 
